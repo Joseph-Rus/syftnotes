@@ -8,6 +8,12 @@
     <InvariantGlobalization>true</InvariantGlobalization>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The library runs all day, and the big strings it builds and lets go leave holes in .NET's large-object heap,
+         which isn't packed by default: a library measured at 338 MB held 43 MB of live data, with 66 MB of holes there.
+         This packs it during a full collection once it's that fragmented (5 is the middle of 0-9). -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="5" />
+  </ItemGroup>
   <PropertyGroup>
     <!-- The one place Syft Notes' version lives: CI publishes v<version> when it changes on main. The laptop and
          setup check it. -->
