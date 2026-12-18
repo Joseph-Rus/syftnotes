@@ -24,14 +24,19 @@ public class MeetingNotesTests
         Assert.Contains("meetings, talks and conversations", p);
     }
 
+    /// <summary>A student's recording in no folder yet may be a lecture or a meeting (its notes are written before it's
+    /// sorted): the AI is given both shapes, and told to use the one that fits what was said.</summary>
     [Fact]
-    public async Task School_and_not_asked_get_study_notes()
+    public async Task School_and_not_asked_get_the_notes_that_fit_what_was_said()
     {
-        foreach (var p in new[] { await PromptFor(), await PromptFor("student", "work") })
-        {
-            Assert.Contains("## Questions to review", p);
-            Assert.DoesNotContain("## Action items", p);
-        }
+        foreach (var p in new[] { await PromptFor(), await PromptFor("student", "work") }) AssertEither(p);
+    }
+
+    static void AssertEither(string p)
+    {
+        Assert.Contains(Summarize.Structure, p);
+        Assert.Contains(Summarize.MeetingStructure, p);
+        Assert.Contains("First decide, from what is said, which of the two this is.", p);
     }
 
     static Config School(TempDir dir) => new(dir["home"], dir["pool"])
@@ -66,7 +71,21 @@ public class MeetingNotesTests
         Assert.Contains("==exactly as they typed it==", typed);
         // Filed in a class since: where it is now counts, not what it was recorded for.
         foreach (var m in new[] { new Meeting("d") { Folder = "BIO 110" }, new Meeting("e") { Folder = "Acme", FiledIn = "BIO 110" }, new Meeting("f") })
-            Assert.Contains("## Questions to review", await Asked(m));
+            AssertEither(await Asked(m));
+        // Typed notes in a class keep their shape, and end as a meeting's do when it was one.
+        string inClass = await Asked(new Meeting("g") { Folder = "BIO 110", PrivateNotes = "ship friday" });
+        Assert.Contains(Summarize.AroundTyped, inClass);
+        Assert.Contains("## Open questions", inClass);
+        Assert.Contains("## Open questions", typed);
+    }
+
+    /// <summary>Copied for a free chat, a recording that may be either asks for the notes that fit too, in parts or whole.</summary>
+    [Fact]
+    public void Copied_for_a_chat_it_asks_for_the_notes_that_fit()
+    {
+        string brief = Summarize.Brief(new Meeting("m") { Title = "Sync" });
+        AssertEither(ChatNotes.Request(brief, "We agreed to ship on Friday.")[0]);
+        Assert.DoesNotContain("## Questions to review", ChatNotes.Request(brief, "We agreed to ship on Friday.", forSchool: false)[0]);
     }
 
     /// <summary>Ask in a work meeting answered about "this lecture": the AI was told every question was about one.</summary>

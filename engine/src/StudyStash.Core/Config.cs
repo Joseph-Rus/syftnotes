@@ -78,7 +78,8 @@ public sealed class Config(string home, string poolDir)
         Classes.FirstOrDefault(c => c.Name == folder) is { } c ? ForSchool && c.Group.Length == 0 ? "lecture" : "meeting" : "recording";
 
     /// <summary>Whether its notes are a meeting's (decisions, action items) rather than a lecture's: the library isn't for
-    /// school, or it's in a folder that isn't a class. One in no folder yet gets study notes, as the library's others do.</summary>
+    /// school, or it's in a folder that isn't a class. False is not a lecture for certain: the AI
+    /// then tells from what was said (<see cref="Summarize.ForEither"/>).</summary>
     public bool IsMeeting(Meeting m) => !ForSchool
         || NounFor(m.FiledIn.Length > 0 && m.FiledIn != Configs.Unsorted ? m.FiledIn : m.Folder) == "meeting";
 }

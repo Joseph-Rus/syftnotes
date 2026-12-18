@@ -196,7 +196,8 @@ handwriting included, are read on your computer and go into the lecture's notes,
 Not just for school: setup asks what you'll use Syft Notes for (school, work, research, creative
 work or personal). Without school there's no Canvas step, classes are called folders, and notes are
 written for meetings and talks: a summary, decisions, action items with who and when, and open
-questions. Change it any time in Settings → General.
+questions. With school, a meeting still gets those: the notes tell it from a lecture by what was said.
+Change it any time in Settings → General.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">

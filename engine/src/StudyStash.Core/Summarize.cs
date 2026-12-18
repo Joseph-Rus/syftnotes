@@ -70,16 +70,16 @@ public static partial class Summarize
         Two to four sentences: what this was, who was in it when that's clear, and what came of it.
 
         ## Decisions
-        Bullets: each thing decided or agreed, in one sentence.
+        Bullets: each thing decided or agreed, in one sentence, with the reason when one was given. Not what was only suggested.
 
         ## Action items
-        A checklist: "- [ ] who: what, by when", exactly as said; "someone" when no one was named.
+        A checklist: "- [ ] who: what, by when", exactly as said; "someone" when no one was named. Everything anyone said they would do or was asked to do, however briefly.
 
         ## Discussion
         The main points and ideas, grouped under short bold labels, with the reasons and numbers given.
 
         ## Open questions
-        Bullets: what was left unanswered or needs following up.
+        Bullets: what was left unanswered, put off, or suggested and not agreed.
         """.ReplaceLineEndings("\n");
 
     /// <summary>A notes prompt made for meetings and talks rather than lectures (<see cref="Config.IsMeeting"/>).</summary>
@@ -96,6 +96,26 @@ public static partial class Summarize
         .Replace("Rewrite them as study notes.", "Rewrite them as clear, useful notes.")
         .Replace("of a lecture transcript", "of a recording's transcript")
         .Replace("one lecture", "one recording");
+
+    /// <summary>The notes' shape for a recording that may be either: one in no folder yet (notes are written before it's
+    /// sorted), or in a class, where a group project's or a club's meetings land too. What was said decides.</summary>
+    public static readonly string EitherStructure =
+        "First decide, from what is said, which of the two this is. A lecture, class or talk, where someone teaches or presents a subject: use the first structure. "
+        + "A meeting, call, interview or work session, where people plan, report or agree on things to do: use the second, and never call it a lecture or the people in it students. "
+        + "Use one structure only, never a mix, and don't say which you picked.\n\n"
+        + "THE FIRST, FOR A LECTURE. " + Structure + "\n\nTHE SECOND, FOR A MEETING. " + MeetingStructure;
+
+    /// <summary>A notes prompt for a recording nobody has said is a lecture or a meeting (<see cref="EitherStructure"/>).</summary>
+    public static string ForEither(string prompt) => prompt
+        .Replace(Structure, EitherStructure)
+        .Replace(AroundTyped, AroundTyped + "\n- If it was a meeting, call or work session rather than a lecture, never call it a lecture, and in place of the questions to review end with "
+            + MeetingEnding)
+        .Replace("every concept, definition, example, formula, and announcement, in order",
+            "every concept, definition, example, formula, and announcement (in a meeting: every decision, action item, reason, name and open question), in order");
+
+    /// <summary>The sections a meeting's notes end with when they're written round what was typed.</summary>
+    const string MeetingEnding = "\"## Decisions\" (bullets: each thing agreed), \"## Action items\" (a checklist: \"- [ ] who: what, by when\", exactly as said; \"someone\" when no one was named) "
+        + "and \"## Open questions\" (bullets: what was left unanswered, put off, or suggested and not agreed). Leave out any with nothing for it.";
 
     /// <summary>The notes' shape when the student typed notes of their own while the lecture recorded: their lines
     /// are the outline, kept word for word, in the Markdown they typed them in (bold, checkboxes, numbered lines, how
@@ -122,7 +142,7 @@ public static partial class Summarize
         .Replace("The student typed their own notes during the lecture, in Markdown. Write the study notes around them", "The person recording typed their own notes during the meeting, in Markdown. Write the notes around them")
         .Replace("what the lecture covered and how it fits the course.", "what this was, who was in it when that's clear, and what came of it.")
         .Replace("- If the lecture has enough for them, end with \"## Questions to review\": three to five numbered questions.",
-            "- End with \"## Decisions\" (bullets: each thing agreed) and \"## Action items\" (a checklist: \"- [ ] who: what, by when\", exactly as said; \"someone\" when no one was named). Leave out one with nothing for it.")
+            "- End with " + MeetingEnding)
         .Replace("what the lecture said about it", "what was said about it")
         .Replace("Where the lecture covered something that matters and the student wrote nothing", "Where something that matters came up and they wrote nothing")
         .Replace("in the order it was taught", "in the order it came up")
@@ -940,12 +960,11 @@ public static partial class Summarize
         Drawings drawings = Drawings.Flowcharts, string also = "")
     {
         chat ??= (c, model, prompt, ctx) => OllamaGenerateAsync(c, model, prompt, ctx);
-        if (cfg.IsMeeting(m))
-        {
-            // Not a class's: notes for a meeting or a talk (decisions, action items), not study notes.
-            var asked = chat;
-            chat = (c, model, prompt, ctx) => asked(c, model, ForMeetings(prompt), ctx);
-        }
+        // Known to be a meeting: its notes are decisions and action items. Otherwise what was said decides between those
+        // and study notes: it may be in no folder yet, or a project's meeting in a class.
+        Func<string, string> shaped = cfg.IsMeeting(m) ? ForMeetings : ForEither;
+        var asked = chat;
+        chat = (c, model, prompt, ctx) => asked(c, model, shaped(prompt), ctx);
         string model = cfg.EffectiveSummaryModel;
         int ctx = await ContextSizeAsync(cfg, model, show);
         int budget = TranscriptBudget(ctx);

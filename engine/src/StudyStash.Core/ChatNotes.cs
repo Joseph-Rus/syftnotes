@@ -32,7 +32,7 @@ public static partial class ChatNotes
     {
         string text = Py.Strip(TimedText.Plain(transcript));
         string hint = Speakers.HasLabels(text) ? Speakers.NotesHint + "\n\n" : "";
-        string Said(string s) => forSchool ? s : Summarize.ForMeetings(s);
+        string Said(string s) => forSchool ? Summarize.ForEither(s) : Summarize.ForMeetings(s);
         if (brief.Length + hint.Length + text.Length + 16 <= OneMessage) return [Said($"{brief}\n\nTranscript:\n{hint}{text}")];
         var parts = Summarize.SplitTranscript(text, PartChars);
         int n = parts.Count;
