@@ -108,15 +108,17 @@ printf '"CFBundleDisplayName" = "Syft Notes";\n"CFBundleName" = "Syft Notes";\n'
 # is otherwise a PE container, which recent macOS's --deep verification also treats as nested code needing its own
 # signature. `codesign` signs those too (falling back to its generic, non-Mach-O signing format), so the simplest
 # correct rule is to sign every regular file, not just the ones that look like a Mach-O from the outside.
+# No timestamp: an ad hoc signature needs none, and asking for one failed a release's rehearsal (2026-12-18, "timestamps
+# differ by 182 seconds - check your system clock").
 sign_tree() {
   find "$1" -type f | while IFS= read -r f; do
-    codesign --force --options runtime --sign - "$f"
+    codesign --force --options runtime --timestamp=none --sign - "$f"
   done
 }
 sign_tree "$RES/arm64"
 sign_tree "$RES/x64"
-codesign --force --options runtime --sign - "$MACOS/StudyStash"
-codesign --force --options runtime --entitlements "$HERE/StudyStash.entitlements" --sign - "$APP"
+codesign --force --options runtime --timestamp=none --sign - "$MACOS/StudyStash"
+codesign --force --options runtime --timestamp=none --entitlements "$HERE/StudyStash.entitlements" --sign - "$APP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 echo "Built Syft Notes $VERSION (universal, min $MINOS):"
