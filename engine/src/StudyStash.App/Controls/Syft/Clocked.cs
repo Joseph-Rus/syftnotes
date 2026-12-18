@@ -45,6 +45,11 @@ public abstract class Clocked : Control
     /// <summary>The moment drawn when nothing moves it (no compositor, or STUDYSTASH_STILL).</summary>
     protected virtual double StillAt => 0;
 
+    /// <summary>The least time between two drawings while its clock runs, in seconds: 0 is every frame the screen draws.
+    /// Every drawing redraws its window, and the render thread is every window's, so something that moves for a whole
+    /// lecture asks for few.</summary>
+    protected virtual double Between => 0;
+
     /// <summary>Seconds since its clock last started (or the still moment), as the UI thread last saw them.</summary>
     protected double Seconds => At ?? (turning ? moment.Seconds : StillAt);
 
@@ -73,7 +78,7 @@ public abstract class Clocked : Control
     {
         base.OnAttachedToVisualTree(e);
         if (ElementComposition.GetElementVisual(this)?.Compositor is not { } compositor) return;
-        ticker = compositor.CreateCustomVisual(new Ticker(moment));
+        ticker = compositor.CreateCustomVisual(new Ticker(moment, Between));
         ticker.Size = new Vector(Bounds.Width, Bounds.Height);
         ElementComposition.SetElementChildVisual(this, ticker);
         Sync();
@@ -133,10 +138,11 @@ public abstract class Clocked : Control
     /// <summary>The clock, on the render thread: told to run (true) or stop (false), or to note the moment, by the UI
     /// thread. While it runs it asks for every frame, sets the moment from the compositor's clock and marks its square.
     /// It draws nothing itself.</summary>
-    sealed class Ticker(Moment moment) : CompositionCustomVisualHandler
+    sealed class Ticker(Moment moment, double between) : CompositionCustomVisualHandler
     {
         bool running;
         TimeSpan began;
+        double drawn;
 
         public override void OnMessage(object message)
         {
@@ -149,7 +155,7 @@ public abstract class Clocked : Control
             running = run;
             if (!run) return;
             began = CompositionNow;
-            moment.Seconds = 0;
+            moment.Seconds = drawn = 0;
             Invalidate();
             RegisterForNextAnimationFrameUpdate();
         }
@@ -157,8 +163,12 @@ public abstract class Clocked : Control
         public override void OnAnimationFrameUpdate()
         {
             if (!running) return;
-            moment.Seconds = (CompositionNow - began).TotalSeconds;
-            Invalidate();
+            double now = (CompositionNow - began).TotalSeconds;
+            if (now - drawn >= between)
+            {
+                moment.Seconds = drawn = now;
+                Invalidate();
+            }
             RegisterForNextAnimationFrameUpdate();
         }
 

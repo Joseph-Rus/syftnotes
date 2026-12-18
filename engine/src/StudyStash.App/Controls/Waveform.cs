@@ -134,6 +134,10 @@ public sealed class Waveform : Clocked
 
     protected override bool Moves => fading;
 
+    /// <summary>A step at a time, not every frame: it moves for as long as a lecture is recorded, and at every frame it kept
+    /// the recorder's window redrawn and the other windows waiting their turn.</summary>
+    protected override double Between => Step.TotalSeconds;
+
     /// <summary>Drawn still, every cell has finished changing.</summary>
     protected override double StillAt => 1e6;
 
