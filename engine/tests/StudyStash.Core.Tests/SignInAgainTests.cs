@@ -60,7 +60,85 @@ public class SignInAgainTests
         Assert.Equal(Store.Done, store.Get("lec-1")!.Status);
     }
 
+    /// <summary>The library finds out by itself that Claude was signed out, says so, and notices it's back when the student
+    /// signed in somewhere else; a connection that's down says nothing about the sign-in.</summary>
+    [Fact]
+    public async Task The_library_notices_claude_signed_out_and_back_without_being_asked()
+    {
+        using var dir = new TempDir();
+        string home = dir["home"];
+        var settings = new AiSettings();
+        settings.ByJob["notes"] = settings.ByJob["ask"] = new AiChoice("claude");
+        settings.Tests["claude"] = "works";
+        settings.Save(home);
+        var claude = new ScriptedAi("claude", "Claude");
+        int asked = 0;
+        List<AiEvent> says = [new("final", "ready")];
+        claude.Respond = _ => { asked++; return says; };
+        bool? status = true;
+        var now = new DateTime(2026, 12, 18, 9, 0, 0);
+        var checks = new FakeChecks().Installed("claude").Build() with { SignedIn = _ => status, Now = () => now };
+        var ai = new AiJobs(home) { Providers = _ => claude, Checks = checks };
+        var back = new List<string>();
+        ai.SignedInAgain += back.Add;
+
+        // Asked once after the library starts, then not for a day while its status says it's signed in.
+        await ai.CheckSignInsAsync();
+        await ai.CheckSignInsAsync();
+        Assert.Equal((1, null), (asked, ai.SignedOutNow()));
+
+        // The status says signed out, but the internet is down: nothing is concluded.
+        status = false;
+        says = [new("error", "Request timed out")];
+        await ai.CheckSignInsAsync();
+        Assert.Equal((2, null), (asked, ai.SignedOutNow()));
+
+        // Signed out: said, and not asked again while the status still says so.
+        says = [new("error", "Not logged in · Please run /login")];
+        await ai.CheckSignInsAsync();
+        await ai.CheckSignInsAsync();
+        Assert.Equal((3, "Claude"), (asked, ai.SignedOutNow()));
+
+        // Signed in from a terminal: it's back, and the notes that waited are written.
+        status = true;
+        says = [new("final", "ready")];
+        await ai.CheckSignInsAsync();
+        Assert.Equal((4, null), (asked, ai.SignedOutNow()));
+        Assert.Equal(["claude"], back);
+
+        // Run out while the status still says signed in (Claude Code's words on 18 December 2026): found within a day.
+        now = now.AddDays(1).AddMinutes(1);
+        says = [new("error", "Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token`")];
+        await ai.CheckSignInsAsync();
+        Assert.Equal("Claude", ai.SignedOutNow());
+
+        // Closed by the student, it isn't said; signed out another time, it is.
+        var s = AiSettings.Load(home);
+        s.Dismissed.Add("not_signed_in:claude");
+        s.Save(home);
+        Assert.Null(ai.SignedOutNow());
+        ai.Record("claude", true, "");
+        ai.Record("claude", false, "Not logged in");
+        Assert.Equal("Claude", ai.SignedOutNow());
+    }
+
+    /// <summary>Gemini's allowance is small and the free AI has no sign-in: neither is asked anything.</summary>
     [Theory]
+    [InlineData("gemini")]
+    [InlineData("ollama")]
+    public async Task Only_claude_and_chatgpt_are_asked(string id)
+    {
+        using var dir = new TempDir();
+        var settings = new AiSettings { Provider = id };
+        settings.Save(dir["home"]);
+        var fake = new ScriptedAi(id) { Respond = _ => throw new InvalidOperationException("asked") };
+        var ai = new AiJobs(dir["home"]) { Providers = _ => fake, Checks = new FakeChecks().Installed("agy").Build() };
+        await ai.CheckSignInsAsync();
+        Assert.Null(ai.SignedOutNow());
+    }
+
+    [Theory]
+    [InlineData("Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again", true)]
     [InlineData("Not logged in · Please run /login", true)]
     [InlineData("Invalid API key · Please run /login", true)]
     [InlineData("OAuth token has expired. Please obtain a new token or refresh your existing token.", true)]

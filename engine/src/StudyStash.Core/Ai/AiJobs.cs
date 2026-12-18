@@ -41,6 +41,7 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
         var s = Settings;
         bool back = Engines.LooksLikeAuth(s.Tests.GetValueOrDefault(id, ""));
         s.Tests[id] = "works";
+        s.Dismissed.Remove(SignedOutId(id));
         bool Uses(string job, string ai) => s.Picked(job) && s.For(job).Provider == ai;
         // The jobs a sign-in hands over (sorting stays where it was): none may be one the student set to the free AI.
         string[] moved = ["notes", "ask", "agent"];
@@ -172,6 +173,7 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
     void Proved(string id, AiResult result)
     {
         if (id == "ollama") return;
+        if (result.Ok) worked[id] = Checks.Now();
         if (!result.Ok) Record(id, false, result.Text);
         else if (Settings is var s && (s.Tests.GetValueOrDefault(id) != "works" || s.Limits.ContainsKey(id))) Record(id, true, "");
     }
@@ -686,6 +688,50 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
         return (ok, why);
     }
 
+    static string SignedOutId(string id) => $"not_signed_in:{id}";
+
+    /// <summary>When each AI last answered, since the library started.</summary>
+    readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> worked = new();
+
+    /// <summary>How long an AI goes unused before it's asked one word, to know its sign-in still works.</summary>
+    public static readonly TimeSpan AskAfter = TimeSpan.FromDays(1);
+
+    /// <summary>The AI the notes or Ask use that needs signing in again ("Claude"), or null when they all work: what the
+    /// app says by itself, before a lecture's notes are missing. Not one the student closed the message about.</summary>
+    public string? SignedOutNow()
+    {
+        var s = Settings;
+        foreach (string job in new[] { "notes", "ask" })
+            if (s.Picked(job) && s.For(job).Provider is var id && Engines.SignedOut(id, s, Checks) && !s.Dismissed.Contains(SignedOutId(id)))
+                return Engines.Name(id);
+        return null;
+    }
+
+    /// <summary>
+    /// Finds out that Claude or ChatGPT was signed out before notes fail because of it, and that it was signed in again
+    /// somewhere else (a terminal, say), so the notes that waited are written. Its status command is looked at first,
+    /// which costs nothing; only when that disagrees with what's known, or the AI hasn't answered for a day
+    /// (<see cref="AskAfter"/>: a sign-in can have run out while the status still says signed in), is it asked for one
+    /// word, whose answer is what counts. Being offline, or any other failure, changes nothing. Gemini isn't asked: its
+    /// free allowance is small.
+    /// </summary>
+    public async Task CheckSignInsAsync(CancellationToken ct = default)
+    {
+        foreach (string id in new[] { "notes", "ask" }.Where(Settings.Picked).Select(job => Settings.For(job).Provider).Distinct().ToList())
+        {
+            if (ct.IsCancellationRequested) return;
+            var s = Settings;
+            if (id is not ("claude" or "codex") || Checks.HasKey(id) || Checks.Which(AgentCli.Get(id).Binary) is null
+                || SignIns.State(id) == SignInPhase.Waiting || Engines.KnownUnusableWhy(id, s, Checks) is { } why && !Engines.SignedOut(id, s, Checks)) continue;
+            bool known = Engines.SignedOut(id, s, Checks);
+            bool? says = await Task.Run(() => Checks.SignedIn(id), ct);
+            bool ask = known ? says != false : says == false || Checks.Now() - worked.GetValueOrDefault(id) > AskAfter;
+            if (!ask) continue;
+            var r = await Provider(id).CompleteAsync(new AiRequest("Reply with the single word: ready", Scratch()) { Timeout = TryWithin(id) });
+            Proved(id, r);
+        }
+    }
+
     /// <summary>An AI that needed signing in again answers once more (Settings' Check after signing in, or any job
     /// that worked): its id. The library then writes the notes it couldn't write meanwhile.</summary>
     public event Action<string>? SignedInAgain;
@@ -703,6 +749,7 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
         {
             back = Engines.LooksLikeAuth(s.Tests.GetValueOrDefault(id, ""));
             s.Tests[id] = "works";
+            s.Dismissed.Remove(SignedOutId(id)); // signed out another time is said again
             unlimited = s.Limits.Remove(id);
         }
         else if (Engines.LooksLikeLimit(error))

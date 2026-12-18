@@ -250,6 +250,7 @@ public static class Cli
             foreach (var (id, until) in ai.LimitsNow()) WhenLimitEnds(id, until);
             var working = pipeline.Start(stop.Token);
             var designing = diagrams.Start(stop.Token);
+            var signedIn = KeepSignInsChecked(ai, () => cfg.OllamaEnabled, stop.Token);
             Task updating = Task.CompletedTask;
             var builder = WebApplication.CreateSlimBuilder();
             builder.Logging.ClearProviders();
@@ -310,8 +311,32 @@ public static class Cli
             phone.Stop();
             await app.StopAsync(CancellationToken.None);
             await claude.StopAsync(CancellationToken.None);
-            await Task.WhenAll(working, designing, updating, indexing);
+            await Task.WhenAll(working, designing, updating, indexing, signedIn);
             return 0;
+        }
+
+        // The AIs' sign-ins, looked at now and then so the student hears one ran out before a lecture goes without notes:
+        // every half hour, or every ten minutes while one is out, to notice it's back.
+        static async Task KeepSignInsChecked(AiJobs ai, Func<bool> on, CancellationToken stop)
+        {
+            var wait = TimeSpan.FromMinutes(1); // the library starts first
+            while (true)
+            {
+                try
+                {
+                    await Task.Delay(wait, stop);
+                    if (on()) await ai.CheckSignInsAsync(stop);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"[ai] couldn't check the sign-ins: {e.Message}");
+                }
+                wait = TimeSpan.FromMinutes(ai.SignedOutNow() is null ? 30 : 10);
+            }
         }
 
         // --- the library in the background -------------------------------------------------------------------------------

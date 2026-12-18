@@ -20,6 +20,7 @@ sealed class FakeProblemSource : IProblemSource
     public LibraryServiceState? LocalLibraryState { get; set; }
     public string? LocalLibraryFailure { get; set; }
     public LibraryState Library { get; set; } = LibraryState.Connected;
+    public string? AiSignedOut { get; set; }
     public WhisperModel Model { get; set; } = WhisperModels.LargeV3TurboSmall;
 }
 
@@ -40,6 +41,19 @@ public class ProblemsTests
         Assert.Equal([ProblemKind.WhisperFailed, ProblemKind.WrongPassword], Problems.All(host).Select(p => p.Kind));
         Assert.Equal(ProblemKind.WhisperFailed, Problems.For(host)!.Kind);
         Assert.Empty(Problems.All(Ready()));
+    }
+
+    /// <summary>An AI that was signed out is said by itself, with Sign in, while the library can be reached.</summary>
+    [Fact]
+    public void An_AI_that_is_signed_out_says_so()
+    {
+        var host = Ready();
+        host.AiSignedOut = "Claude";
+        var p = Problems.For(host)!;
+        Assert.Equal((ProblemKind.AiSignedOut, "Claude is signed out", "Sign in"), (p.Kind, p.Title, p.ActionLabel));
+        Assert.True(StudyStash.App.ViewModels.NoticeWords.WorthNotifying(p.Kind));
+        host.Library = LibraryState.Unreachable;
+        Assert.Equal([ProblemKind.Unreachable], Problems.All(host).Select(x => x.Kind));
     }
 
     [Fact]
