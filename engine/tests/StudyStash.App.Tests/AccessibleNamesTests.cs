@@ -79,7 +79,7 @@ public class AccessibleNamesTests
                 model.Section = "Recording";
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                string asYouRecord = Said(view.FindControl<Button>("WrittenAsYouRecord")!), afterClass = Said(view.FindControl<Button>("WrittenAfterClass")!);
+                string asYouRecord = Said(Shown<Button>(view).First(b => b.Name == "WrittenAsYouRecord")), afterClass = Said(Shown<Button>(view).First(b => b.Name == "WrittenAfterClass"));
                 Assert.Equal(("As you record", "After class"), (asYouRecord, afterClass));
                 var models = Shown<Button>(view).Where(b => b.Classes.Contains("card") && b.DataContext is ModelChoice).ToList();
                 Assert.NotEmpty(models);
@@ -112,7 +112,7 @@ public class AccessibleNamesTests
                 model.Section = "Classes";
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
-                var box = view.FindControl<TextBox>("NewLibraryClass")!;
+                var box = view.GetVisualDescendants().OfType<TextBox>().First(b => b.Name == "NewLibraryClass");
                 Assert.Equal("New class name", Said(box));
                 box.Focus();
                 window.KeyTextInput(new string('x', CourseNames.MaxLength + 10));
@@ -312,7 +312,7 @@ public class AccessibleNamesTests
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 var icons = Shown<Button>(view).Where(b => b.Content is Icon).ToList();
-                Assert.Equal(["Make it small", paused ? "Resume" : "Pause", "Stop"], icons.Take(3).Select(Said));
+                Assert.Equal(["Make it small", RecorderModel.HideWords, paused ? "Resume" : "Pause", "Stop"], icons.Take(4).Select(Said));
                 AllNamed(icons, "the recorder");
 
                 // Small: its red dot is Stop (on a Mac, Stop or Resume once the pointer is on it), and says so.

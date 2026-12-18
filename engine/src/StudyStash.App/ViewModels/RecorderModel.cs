@@ -206,6 +206,11 @@ public sealed partial class RecorderModel : ObservableObject
     [RelayCommand] void Pause() => OnPause?.Invoke();
     [RelayCommand] void Stop() => OnStop?.Invoke();
 
+    /// <summary>Puts the recorder away for the rest of this recording, which goes on (the menu bar's Show recorder brings it back).</summary>
+    public Action? OnHide { get; set; }
+    [RelayCommand] void Hide() => OnHide?.Invoke();
+    public const string HideWords = "Hide for this recording";
+
     [RelayCommand]
     void Toggle()
     {

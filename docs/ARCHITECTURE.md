@@ -100,7 +100,7 @@ build it here, as described, the first time a change needs it, instead of making
 
 | Piece | Status |
 |---|---|
-| `CanvasWatch` (the one shared Canvas store), `Tips.WhenCut`, `BySkin`, `Icon`, `AppMark`/`SyftMark`, `SyftLoader` | exist |
+| `CanvasWatch` (the one shared Canvas store), `Tips.WhenCut`, `BySkin`, `Later` (a page built when first shown), `Icon`, `AppMark`/`SyftMark`, `SyftLoader` | exist |
 | `UiTasks.Run` / `RunQuietly` (work started without waiting: logged, and the student told), `Windows/AppWindows` (every window), `PageState` (which page is open) | in review: branch `toolkit-shell` |
 | `Poll`, `LibraryApi` + `Outcome`, `AsyncAction`, `AiStatusStore` (items 1–4) | in review: branch `toolkit-ai-status` |
 | **DI**: `AppServices` (AppServices.cs, Microsoft.Extensions.DependencyInjection) is the composition root: `AppStart`, `TimeProvider`, `IMessenger`, `AppHost` and what it owns (`LibraryClients`, `AiStatusStore`), `CanvasLink` (the one Canvas context and watch, made again for a new library), `ToolkitHooks` (connects `UiTasks` and `AppWindows`), and the view-model factories `AskFactory` and `CanvasModels`. Built once with `AppServices.Checked` (ValidateOnBuild, ValidateScopes) in `Shell.Start`; `AppServicesTests` resolves every registration | in review: branch `app-di` |

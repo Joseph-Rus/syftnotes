@@ -121,6 +121,7 @@ public static partial class Shell
             return false;
         }
         liveId = l.Id;
+        recorderHidden = false;
         // The first recording: Home's "Ready when class starts" has said what it had to.
         PutWelcomeCardAway();
         recorder.Lines.Clear();
@@ -365,6 +366,15 @@ public static partial class Shell
     /// <summary>The recording's page is on screen in the window in front: everything the small recorder shows is there.</summary>
     static bool RecordingPageInFront => mainWindow is { IsVisible: true, IsActive: true } && library.Note is { Live: true } && library.ShowNotePage;
 
+    /// <summary>The student put the recorder away for this recording (<see cref="RecorderModel.OnHide"/>).</summary>
+    static bool recorderHidden;
+
+    /// <summary><see cref="WantsPill"/> as the last tick saw it.</summary>
+    static bool pillWanted = true;
+
+    /// <summary>The small recorder may float over other apps: not put away for this recording, nor off in Settings.</summary>
+    static bool WantsPill => !recorderHidden && host.Settings.ShowPill;
+
     /// <summary>The small recorder floats while something records and the library window isn't the one in front. In
     /// front, the window says it all (its Record button, the sidebar, the recording's own page), so the small one
     /// goes, unless the student opened it up themselves.</summary>
@@ -378,7 +388,9 @@ public static partial class Shell
             return;
         }
         bool front = mainWindow is { IsVisible: true, IsActive: true };
-        if (!front) ShowRecorder(recorder.Expanded && recorderWindow?.IsVisible == true);
+        bool opened = recorder.Expanded && recorderWindow?.IsVisible == true;
+        if (!opened && !WantsPill) recorderWindow?.Hide();
+        else if (!front) ShowRecorder(opened);
         else if (recorderWindow?.IsVisible == true && !recorder.Expanded) recorderWindow.Hide();
         UpdateDock();
         host.WatchLiveWords(WatchingWords());

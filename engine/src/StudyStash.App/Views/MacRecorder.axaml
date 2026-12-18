@@ -41,6 +41,9 @@
     <Border Name="Pill" IsVisible="{Binding !Expanded}" Classes.recording="{Binding IsRunning}" Classes.paused="{Binding IsPaused}"
             Width="36" Height="62" CornerRadius="18" Background="{DynamicResource Surface}" BoxShadow="{DynamicResource ShadowFloat}"
             HorizontalAlignment="Left" VerticalAlignment="Top" AutomationProperties.Name="{Binding PillSaid}">
+      <Border.ContextFlyout>
+        <MenuFlyout><MenuItem Header="{x:Static vm:RecorderModel.HideWords}" Command="{Binding HideCommand}" /></MenuFlyout>
+      </Border.ContextFlyout>
       <StackPanel Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
         <Panel Width="24" Height="24" HorizontalAlignment="Center">
           <Viewbox Name="PillMark" Width="18" Height="18" IsVisible="{Binding ShowMark}" Opacity="{Binding IsPaused, Converter={x:Static c:Converters.Dim}}">
@@ -77,6 +80,9 @@
               <StackPanel Orientation="Horizontal" Spacing="2">
                 <Button AutomationProperties.Name="Make it small" Classes="rec-quiet" Command="{Binding ToggleCommand}" ToolTip.Tip="Make it small">
                   <c:Icon Glyph="close_fullscreen" Size="17" />
+                </Button>
+                <Button Name="HideRecorder" AutomationProperties.Name="{x:Static vm:RecorderModel.HideWords}" Classes="rec-quiet" Command="{Binding HideCommand}" ToolTip.Tip="{x:Static vm:RecorderModel.HideWords}">
+                  <c:Icon Glyph="close" Size="17" />
                 </Button>
                 <Button AutomationProperties.Name="{Binding PauseTip}" Classes="rec-quiet" Command="{Binding PauseCommand}" ToolTip.Tip="{Binding PauseTip}">
                   <c:Icon Glyph="{Binding PauseGlyph}" Filled="True" Size="18" />

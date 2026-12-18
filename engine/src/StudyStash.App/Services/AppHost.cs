@@ -48,6 +48,8 @@ public sealed class AppSettings
     public bool ParakeetFailed { get; set; }
     /// <summary>Tell the voices in a lecture apart once it's written down, and say who's speaking in the transcript.</summary>
     public bool Speakers { get; set; }
+    /// <summary>The small recorder floats over other apps while recording; off, a recording shows only in the menu bar or tray.</summary>
+    public bool ShowPill { get; set; } = true;
     /// <summary>Settings → Phone's "Answer your phone when Syft Notes is closed": on just this computer, once a phone is
     /// linked through Google, the library runs in the background (<see cref="BackgroundLibrary"/>) and keeps answering
     /// after the app quits. On until it's switched off.</summary>
