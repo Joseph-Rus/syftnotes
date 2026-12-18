@@ -37,12 +37,28 @@ public sealed partial class ClassItem : ObservableObject
     /// <summary>The sidebar group it's in ("" for Classes; "Clubs", "Work", or one of the student's own).</summary>
     public string Group { get; init; } = "";
     /// <summary>What its recordings are called: lectures in a class, meetings in any other group.</summary>
-    public string Noun => Nouns.For(Name, Group);
+    public string Noun => Nouns.For(Name, Group, School);
+    /// <summary>The library is for school (its Classes are classes).</summary>
+    public bool School { get; init; } = true;
     /// <summary>The first of its group: the group's name heads it in the sidebar.</summary>
     public string Section { get; set; } = "";
     public bool HasSection => Section.Length > 0;
     /// <summary>Its context menu's Move to group: Classes, Clubs, Work, every other group it isn't in, and New group….</summary>
     public List<FolderChoice> MoveChoices { get; set; } = [];
+    /// <summary>Its context menu's Archive in: this term, the one before, the archive's other folders, and New folder….</summary>
+    public List<FolderChoice> ArchiveChoices { get; set; } = [];
+    /// <summary>Brings an archived one back; null while it's in use.</summary>
+    public IRelayCommand? Restore { get; init; }
+}
+
+/// <summary>A semester by its name, "Fall 2026", as the archive's folders are offered.</summary>
+public static class Terms
+{
+    public static string Of(DateOnly day) => $"{(day.Month <= 5 ? "Spring" : day.Month <= 7 ? "Summer" : "Fall")} {day.Year}";
+
+    /// <summary>The term before the one <paramref name="day"/> is in (over the winter break, the one that just ended).</summary>
+    public static string Before(DateOnly day) =>
+        day.Month <= 5 ? $"Fall {day.Year - 1}" : $"{(day.Month <= 7 ? "Spring" : "Summer")} {day.Year}";
 }
 
 /// <summary>One place a class can move to in the sidebar, as its context menu lists it.</summary>
@@ -52,11 +68,15 @@ public sealed class FolderChoice(string label, IRelayCommand pick)
     public IRelayCommand Pick { get; } = pick;
 }
 
-/// <summary>"Put CS 101 in a new group": the name being typed, over the library window.</summary>
-public sealed partial class NewFolderAsk(string className) : ObservableObject
+/// <summary>"Put CS 101 in a new group", or in a new folder of the archive: the name being typed, over the library window.</summary>
+public sealed partial class NewFolderAsk(string className, bool archive = false) : ObservableObject
 {
+    public bool Archive { get; } = archive;
     public string ClassName { get; } = className;
-    public string Title => $"Put {ClassNames.Display(ClassName)} in a new group";
+    public string Title => Archive ? $"Archive {ClassNames.Display(ClassName)} in a new folder" : $"Put {ClassNames.Display(ClassName)} in a new group";
+    public string About => Archive ? "It leaves the sidebar, Due and Study, and nothing new is sorted into it. Its notes stay, and Search and Ask still find them."
+        : "A group in the sidebar, beside Classes, Clubs and Work: for projects or research. What's recorded in its folders are meetings.";
+    public string Example => Archive ? Terms.Of(DateOnly.FromDateTime(DateTime.Now)) : "Projects";
     [ObservableProperty] public partial string Name { get; set; } = "";
 }
 
@@ -637,13 +657,22 @@ public sealed partial class LibraryModel : ObservableObject
     partial void OnNamingFolderChanged(NewFolderAsk? value) => OnPropertyChanged(nameof(AskingFolder));
     /// <summary>Moves a class into a sidebar folder ("" for Classes).</summary>
     public Func<string, string, Task>? OnMoveToFolder { get; set; }
+    /// <summary>Puts a class in a folder of the archive.</summary>
+    public Func<string, string, Task>? OnArchive { get; set; }
+
+    /// <summary>The classes put away, by the archive's folders: shown under the sidebar's others once Archive is opened.</summary>
+    public ObservableCollection<ClassItem> Archived { get; } = [];
+    public bool HasArchive => Archived.Count > 0;
+    [ObservableProperty] public partial bool ArchiveOpen { get; set; }
+    public void ArchiveChanged() => OnPropertyChanged(nameof(HasArchive));
+    [RelayCommand] void ToggleArchive() => ArchiveOpen = !ArchiveOpen;
     [RelayCommand] void CancelFolder() => NamingFolder = null;
     [RelayCommand]
     async Task ConfirmFolder()
     {
         if (NamingFolder is not { } ask || ask.Name.Trim().Length == 0) return;
         NamingFolder = null;
-        if (OnMoveToFolder is { } move) await move(ask.ClassName, ask.Name.Trim());
+        if ((ask.Archive ? OnArchive : OnMoveToFolder) is { } move) await move(ask.ClassName, ask.Name.Trim());
     }
 
     /// <summary>The lecture just deleted, while the "Deleted · Undo" toast shows.</summary>

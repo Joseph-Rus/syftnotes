@@ -47,6 +47,10 @@ public static partial class Classify
         return null;
     }
 
+    /// <summary>The classes a lecture can be sorted into: the ones in use, and an archived one only when the lecture was
+    /// recorded for it (on a laptop that sent it after the class was put away).</summary>
+    public static List<ClassDef> Into(Meeting m, Config cfg) => [.. cfg.Classes.Where(c => c.Archived is null || c.Name == m.Folder)];
+
     /// <summary>
     /// The classes as the AI sees them when it sorts: a class linked to a Canvas course also says what the course is
     /// called there ("on Canvas: Software Engineering"), so a class named by a code like "202710.TS.CSCI321-A" still says
@@ -201,7 +205,7 @@ public static partial class Classify
     /// one the AI reads it's about (from <paramref name="classes"/>, the config's own by default), else Unsorted.</summary>
     public static async Task<Classification> ClassifyAsync(Meeting m, Config cfg, SortChatFn? chat = null, IReadOnlyList<ClassDef>? classes = null)
     {
-        classes ??= cfg.Classes;
+        classes ??= Into(m, cfg);
         var c = ByRules(m, classes);
         if (c is not null) return c;
         if (cfg.OllamaEnabled && classes.Count > 0)

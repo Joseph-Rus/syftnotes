@@ -6,7 +6,7 @@ using Tomlyn.Model;
 
 namespace StudyStash.Core;
 
-public sealed class ClassDef(string name, List<string>? aliases = null, string description = "", string group = "", int color = -1)
+public sealed class ClassDef(string name, List<string>? aliases = null, string description = "", string group = "", int color = -1, string? archived = null)
 {
     public string Name { get; set; } = name;
     public List<string> Aliases { get; set; } = aliases ?? [];
@@ -17,6 +17,9 @@ public sealed class ClassDef(string name, List<string>? aliases = null, string d
     /// <summary>Its colour (which of the app's class colours), kept when other classes come and go: -1 for a class just
     /// added, until the config is saved (<see cref="Configs.Save"/> gives it the first one no other class has).</summary>
     public int Color { get; set; } = color;
+    /// <summary>Put away: the archive's folder it's in ("Fall 2026", or "" for none), null while it's in use. Its lectures
+    /// stay where they are and are still searched and asked about; nothing new is sorted into it, and it has no due work.</summary>
+    public string? Archived { get; set; } = archived;
 }
 
 /// <summary>The library: where lectures are summarized, sorted, and served. Lives in config.toml.</summary>
@@ -59,6 +62,11 @@ public sealed class Config(string home, string poolDir)
     public string LogDir => Path.Combine(Home, "logs");
 
     public List<string> ClassNames() => Classes.Select(c => c.Name).ToList();
+
+    /// <summary>The ones in use: every class and folder that isn't archived.</summary>
+    public List<ClassDef> InUse => Classes.Where(c => c.Archived is null).ToList();
+
+    public bool IsArchived(string? name) => Classes.Any(c => c.Name == name && c.Archived is not null);
 
     /// <summary>Whether <paramref name="name"/> is one of the student's classes: not Unsorted, and not a folder of
     /// their own (Clubs, Work), whose notes are meetings rather than lectures.</summary>
@@ -219,6 +227,7 @@ public static class Configs
             ]);
             if (c.Group.Length > 0) lines.Add($"group = {Toml(c.Group)}");
             if (c.Color >= 0) lines.Add($"color = {Toml(c.Color)}");
+            if (c.Archived is not null) lines.Add($"archived = {Toml(c.Archived)}");
         }
         return string.Join("\n", lines) + "\n";
     }
@@ -306,7 +315,8 @@ public static class Configs
                 var aliases = c.TryGetValue("aliases", out var a) && a is TomlArray arr ? arr.Select(x => Str(x!)).ToList() : [];
                 // A class saved before colours were kept has the one its place gave it.
                 int color = c.TryGetValue("color", out var saved) ? Int(saved) : classes.Count;
-                classes.Add(new ClassDef(Str(name), aliases, Str(Get(c, "description", "")), Str(Get(c, "group", "")), color));
+                classes.Add(new ClassDef(Str(name), aliases, Str(Get(c, "description", "")), Str(Get(c, "group", "")), color,
+                    c.TryGetValue("archived", out var put) ? Str(put) : null));
             }
         }
         return new Config(home, Py.ExpandUser(Str(Get(data, "pool_dir", DefaultPoolDir))))

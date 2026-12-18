@@ -151,6 +151,9 @@ public sealed class Pipeline(Config cfg, Store store, SortChatFn? chat = null,
             // A person filed it: writing the notes again never undoes that.
             c = new Classification(row.ClassName, 1.0, "human", row.LectureTitle ?? "", JsonTopics(row.Topics));
         }
+        // In an archived class: its notes written again leave it there, though nothing new is sorted into it.
+        else if (Cfg.IsArchived(row.ClassName))
+            c = new Classification(row.ClassName!, 1.0, row.ClassifiedBy ?? "human", row.LectureTitle ?? "", JsonTopics(row.Topics));
         // Sort on our notes when we have them: they are cleaner than the raw transcript.
         else c = await SortAsync(summary.Length > 0 ? m.WithNotes(summary) : m);
         // A title the student typed (on the recording, or renaming it since) is the lecture's: no AI names it over them.
@@ -181,7 +184,7 @@ public sealed class Pipeline(Config cfg, Store store, SortChatFn? chat = null,
     /// class's name, other names, what it covers and its course's name on Canvas.</summary>
     public async Task<Classification> SortAsync(Meeting basis)
     {
-        var classes = Classify.WithCanvas(Cfg.Classes, Cfg.Home);
+        var classes = Classify.WithCanvas(Classify.Into(basis, Cfg), Cfg.Home);
         var c = await Classify.ClassifyAsync(basis, Cfg, chat, classes);
         // The AI that sorted it is named as it is (claude, gemini…), not always Ollama.
         if (c.By == "ollama" && sortedWith?.Invoke() is { Length: > 0 } sorter) c.By = sorter;

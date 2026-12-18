@@ -342,6 +342,43 @@ public class LibraryWindowTests
     }
 
     [Fact]
+    public void Archive_offers_this_term_and_the_one_before()
+    {
+        Assert.Equal(("Fall 2026", "Summer 2026"), (Terms.Of(new(2026, 12, 18)), Terms.Before(new(2026, 12, 18))));
+        Assert.Equal(("Spring 2027", "Fall 2026"), (Terms.Of(new(2027, 1, 4)), Terms.Before(new(2027, 1, 4))));
+    }
+
+    /// <summary>Classes put away sit under Archive, closed until it's opened, with their semester over them.</summary>
+    [AvaloniaFact]
+    public void The_archive_shows_in_the_sidebar_once_there_is_one_and_opens()
+    {
+        var m = Lectures();
+        var view = new SidebarBody { DataContext = m };
+        var w = new Window { Content = view, Width = 260, Height = 700 };
+        w.Show();
+        try
+        {
+            var row = view.FindControl<Button>("ArchiveRow")!;
+            var list = view.FindControl<ItemsControl>("ArchivedFolders")!;
+            Assert.False(row.IsVisible);
+            m.Archived.Add(new ClassItem { Name = "BIO 110", Count = 4, Section = "Fall 2026" });
+            m.ArchiveChanged();
+            Assert.True(row.IsVisible);
+            Assert.False(list.IsVisible);
+            row.Command!.Execute(null);
+            w.UpdateLayout();
+            Assert.True(list.IsVisible);
+            var words = list.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).ToList();
+            Assert.Contains("Fall 2026", words);
+            Assert.Contains("BIO 110", words);
+        }
+        finally
+        {
+            w.Close();
+        }
+    }
+
+    [Fact]
     public async Task Deleting_asks_first_then_the_note_leaves_its_page_at_once()
     {
         var confirm = new FakeConfirm(answer: false);

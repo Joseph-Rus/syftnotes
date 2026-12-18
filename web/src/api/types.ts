@@ -26,6 +26,8 @@ export interface ClassInfo {
   /** The linked Canvas course's short code ("CSCI 321"), "" when there's none. */
   code?: string;
   aliases?: string[];
+  /** The archive's folder it was put away in ("Fall 2026", "" for none); null or missing while it's in use. */
+  archived?: string | null;
 }
 
 /** GET /api/v2/library (LibraryWeb.App.cs → LibraryReader.Overview). */
@@ -241,9 +243,21 @@ export interface AssignmentDetail extends DueItem {
   submission_types: string[];
   allowed_attempts: number | null;
   grading_type: string;
-  rubric: { criterion: string; points: number | null; description?: string; mark?: { points: number | null; comment?: string } | null }[];
+  rubric: {
+    criterion: string;
+    points: number | null;
+    description?: string;
+    mark?: { points: number | null; comment?: string } | null;
+  }[];
   comments: { author: string; text: string; when?: string; mine?: boolean }[];
-  submission: { state: string; submitted_at: string | null; graded_at: string | null; score: number | null; grade: string | null; late: boolean } | null;
+  submission: {
+    state: string;
+    submitted_at: string | null;
+    graded_at: string | null;
+    score: number | null;
+    grade: string | null;
+    late: boolean;
+  } | null;
 }
 
 /** A voice memo sent from the phone (VoiceMemo.ToJson in LibraryWeb's VoiceMemos.cs): waiting for a computer that

@@ -151,17 +151,19 @@ export function AskScreen({ api }: { api: Api }) {
             >
               All classes
             </button>
-            {(library.data?.classes ?? []).map((c) => (
-              <button
-                type="button"
-                role="radio"
-                aria-checked={scope === c.name}
-                class={scope === c.name ? 'chip on' : 'chip'}
-                onClick={() => setScope(scope === c.name ? null : c.name)}
-              >
-                <Dot color={colorOf(c.name)} size={7} /> {c.name}
-              </button>
-            ))}
+            {(library.data?.classes ?? [])
+              .filter((c) => c.archived == null)
+              .map((c) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={scope === c.name}
+                  class={scope === c.name ? 'chip on' : 'chip'}
+                  onClick={() => setScope(scope === c.name ? null : c.name)}
+                >
+                  <Dot color={colorOf(c.name)} size={7} /> {c.name}
+                </button>
+              ))}
           </div>
           <div class="composer-row">
             <textarea

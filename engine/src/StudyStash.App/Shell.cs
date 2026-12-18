@@ -698,6 +698,7 @@ public static partial class Shell
             Run(() => ShowStudyAsync(), "ShowStudy");
         };
         library.OnMoveToFolder = MoveToFolderAsync;
+        library.OnArchive = ArchiveAsync;
         library.OnFolder = name =>
         {
             Remember();
@@ -732,7 +733,7 @@ public static partial class Shell
     // --- recording ----------------------------------------------------------------------------------------------------
 
     /// <summary>The class picked for Record, while the library still has it; otherwise "" (the library sorts it).</summary>
-    static string RecordClass() => chosenClass.Length > 0 && host.Classes().Any(c => c.Name == chosenClass) ? chosenClass : "";
+    static string RecordClass() => chosenClass.Length > 0 && host.ClassesInUse().Any(c => c.Name == chosenClass) ? chosenClass : "";
 
     static void TogglePause()
     {
@@ -806,7 +807,7 @@ public static partial class Shell
             panel.ClassesOpen = !panel.ClassesOpen;
             return;
         }
-        var menu = ClassPicker.Build([.. host.Classes().Select(c => (c.Name, c.Color))], chosenClass, name =>
+        var menu = ClassPicker.Build([.. host.ClassesInUse().Select(c => (c.Name, c.Color))], chosenClass, name =>
         {
             chosenClass = name;
             Program.Log($"[panel] class picked: {(name.Length == 0 ? "let the library sort it" : name)}");

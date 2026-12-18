@@ -66,6 +66,18 @@ public sealed partial class LibraryWeb
             Configs.Save(cfg);
             return Http.Json(Reader.Overview());
         })));
+        // Puts a class away ({class, folder}: the archive's folder, "Fall 2026", or "" for none); folder null brings it back.
+        app.MapPost("/api/v2/classes/archive", Http.Handle(ctx => ApiAsync(ctx, async () =>
+        {
+            var body = await Http.JsonBodyAsync(ctx.Request);
+            string cls = Text(body?["class"]) ?? "";
+            string? folder = Text(body?["folder"])?.Trim();
+            if (cfg.Classes.FirstOrDefault(c => c.Name == cls) is not { } found) return Http.Detail(400, $"There's no class called {cls}.");
+            if (folder?.Length > 40) return Http.Detail(400, "Keep a folder's name to 40 characters.");
+            found.Archived = folder;
+            Configs.Save(cfg);
+            return Http.Json(Reader.Overview());
+        })));
         app.MapPost("/api/v2/settings/password", Http.Handle(ctx => ApiAsync(ctx, async () =>
         {
             string password = (await Http.JsonBodyAsync(ctx.Request))?["password"] is JsonValue v && v.TryGetValue(out string? p) ? p.Trim() : "";
@@ -335,7 +347,7 @@ public sealed partial class LibraryWeb
                 // Its colour is always the one it had.
                 var had = cfg.Classes.FirstOrDefault(c => c.Name == cls || c.Name == Text(item["was"]));
                 string group = Text(item["group"]) ?? had?.Group ?? "";
-                classes.Add(new ClassDef(cls, aliases, Text(item["description"]) ?? "", group.Trim(), had?.Color ?? -1));
+                classes.Add(new ClassDef(cls, aliases, Text(item["description"]) ?? "", group.Trim(), had?.Color ?? -1, had?.Archived));
                 if (Text(item["was"]) is { Length: > 0 } was && was != cls && cfg.Classes.Any(c => c.Name == was)) renames.Add(new ClassRenameStep(was, cls, 0, ""));
             }
             // "known": the classes the app's Settings had when it opened. One it never had (added from somewhere else

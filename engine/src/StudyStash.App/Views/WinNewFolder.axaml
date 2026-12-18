@@ -36,8 +36,8 @@
       </Border>
       <StackPanel Spacing="12" Margin="24">
         <TextBlock Text="{Binding NamingFolder.Title, FallbackValue=''}" FontFamily="{DynamicResource DisplayFont}" FontSize="{DynamicResource FontTitle}" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <TextBlock Text="A group in the sidebar, beside Classes, Clubs and Work: for projects or research. What's recorded in its folders are meetings." FontSize="{DynamicResource FontBody}" LineHeight="20" TextWrapping="Wrap" />
-        <TextBox Name="FolderName" Text="{Binding NamingFolder.Name, FallbackValue=''}" PlaceholderText="Projects" FontSize="{DynamicResource FontBody}" MaxLength="40">
+        <TextBlock Text="{Binding NamingFolder.About, FallbackValue=''}" FontSize="{DynamicResource FontBody}" LineHeight="20" TextWrapping="Wrap" />
+        <TextBox Name="FolderName" Text="{Binding NamingFolder.Name, FallbackValue=''}" PlaceholderText="{Binding NamingFolder.Example, FallbackValue=''}" FontSize="{DynamicResource FontBody}" MaxLength="40">
           <TextBox.KeyBindings>
             <KeyBinding Gesture="Enter" Command="{Binding ConfirmFolderCommand}" />
           </TextBox.KeyBindings>

@@ -541,6 +541,8 @@ public sealed partial class OverviewModel : ObservableObject
         public IReadOnlyList<(string Name, IBrush Dot, int Lectures)> Classes { get; init; } = [];
         /// <summary>The sidebar group a folder is in: "" for Classes, else "Clubs", "Work" or one of the student's own.</summary>
         public Func<string, string> GroupOf { get; init; } = _ => "";
+        /// <summary>The folders put away: their notes still count and show, but the filter doesn't list them.</summary>
+        public Func<string, bool> Archived { get; init; } = _ => false;
         /// <summary>Whether the library is for school: its folders are classes, and hold lectures.</summary>
         public bool ForSchool { get; init; } = true;
         /// <summary>Notes, newest first: every folder's for Home, the folder's own for its page.</summary>
@@ -852,7 +854,7 @@ public sealed partial class OverviewModel : ObservableObject
         m.Filters.Add(new NotesFilter(NotesFilter.All, "All notes", null, 0, !onlyUnsorted, null));
         m.Filters.Add(new NotesFilter(NotesFilter.Unsorted, "Unsorted", null, s.Unsorted, onlyUnsorted, null));
         if (s.Classes.Count > 0) m.Filters.Add(new NotesFilter(NotesFilter.Rule, "", null, 0, false, null));
-        foreach (var group in s.Classes.GroupBy(c => s.GroupOf(c.Name)).OrderBy(g => g.Key.Length > 0))
+        foreach (var group in s.Classes.Where(c => !s.Archived(c.Name)).GroupBy(c => s.GroupOf(c.Name)).OrderBy(g => g.Key.Length > 0))
         {
             m.Filters.Add(new NotesFilter(NotesFilter.Label, group.Key.Length == 0 ? "Classes" : group.Key, null, 0, false, null));
             foreach (var (name, brush, count) in group)

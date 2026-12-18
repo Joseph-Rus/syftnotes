@@ -94,6 +94,7 @@ public static class LibraryMove
     static JsonArray ClassesJson(Config cfg) => new(cfg.Classes.Select(c => (JsonNode?)new JsonObject
     {
         ["name"] = c.Name, ["aliases"] = new JsonArray(c.Aliases.Select(a => (JsonNode?)a).ToArray()), ["description"] = c.Description,
+        ["group"] = c.Group, ["archived"] = c.Archived,
     }).ToArray());
 
     /// <summary>One page of this library's lectures, in id order, after <paramref name="after"/> (the first page when
@@ -278,7 +279,7 @@ public static class LibraryMove
             var mine = cfg.Classes.FirstOrDefault(k => k.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
             if (mine is null)
             {
-                cfg.Classes.Add(new ClassDef(name, aliases, about));
+                cfg.Classes.Add(new ClassDef(name, aliases, about, Text(c["group"]) ?? "", archived: Text(c["archived"])));
                 added++;
                 changed = true;
                 continue;

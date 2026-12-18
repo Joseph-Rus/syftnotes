@@ -1015,6 +1015,13 @@ public sealed partial class AppHost : IDisposable, IProblemSource
         (Overview?["classes"] as JsonArray ?? []).OfType<JsonObject>()
             .Select(c => (c["name"]?.GetValue<string>() ?? "", c["color"]?.GetValue<int>() ?? 0, c["lectures"]?.GetValue<int>() ?? 0)).ToList();
 
+    /// <summary>The archive's folder a class was put away in ("Fall 2026", "" for none); null while it's in use.</summary>
+    public string? ArchivedIn(string className) =>
+        (Overview?["classes"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(c => c["name"]?.GetValue<string>() == className)?["archived"]?.GetValue<string>();
+
+    /// <summary>The classes in use: what a recording or a note can be put in.</summary>
+    public List<(string Name, int Color, int Lectures)> ClassesInUse() => [.. Classes().Where(c => ArchivedIn(c.Name) is null)];
+
     /// <summary>The sidebar folder a class is in ("" for Classes), as the library's overview says.</summary>
     public string GroupOf(string className) =>
         (Overview?["classes"] as JsonArray ?? []).OfType<JsonObject>().FirstOrDefault(c => c["name"]?.GetValue<string>() == className)?["group"]?.GetValue<string>() ?? "";

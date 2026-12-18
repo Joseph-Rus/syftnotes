@@ -39,7 +39,7 @@ public sealed partial class LibraryWeb
             store.Enqueue(m);
             pipeline.Wake();
             Console.WriteLine($"[phone] lecture {m.Id} ({m.Transcript.Length} chars)");
-            var c = Classify.ByRules(m, cfg.Classes);
+            var c = Classify.ByRules(m, Classify.Into(m, cfg));
             return Http.Json(new JsonObject
             {
                 ["id"] = m.Id, ["status"] = "queued", ["class_name"] = c?.ClassName, ["has_transcript"] = Py.Strip(m.Transcript).Length > 0,

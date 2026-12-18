@@ -59,7 +59,7 @@ export function VoiceMemoScreen({ api }: { api: Api }) {
     }
   };
 
-  const classes = library.data?.classes ?? [];
+  const classes = (library.data?.classes ?? []).filter((c) => c.archived == null);
   return (
     <Screen title="Voice memo" quiet back={{ label: 'Library', to: { name: 'library' } }} onRefresh={memos.refresh}>
       <header class="detail-head">

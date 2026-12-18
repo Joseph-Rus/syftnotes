@@ -35,7 +35,8 @@ public static partial class Shell
     {
         library.Home.Selected = home;
         library.StudySelected = false;
-        foreach (var c in library.Classes) c.Selected = c.IsDue ? due : !home && !due && cls is not null && c.Name == cls;
+        foreach (var c in library.Classes.Concat(library.Archived)) c.Selected = c.IsDue ? due : !home && !due && cls is not null && c.Name == cls;
+        if (library.Archived.Any(c => c.Selected)) library.ArchiveOpen = true;
     }
 
     /// <summary>The pane makes way for a page: no assignment, Canvas list or note is left under it. (A lecture's
@@ -548,7 +549,7 @@ public static partial class Shell
     {
         if (host.Settings.Role == AppRole.Library || !host.HasCalendars) return null;
         var classes = host.CalendarClasses();
-        var known = host.Classes().Select(c => c.Name).ToHashSet();
+        var known = host.ClassesInUse().Select(c => c.Name).ToHashSet();
         return [.. host.Calendars.Events
             .Where(e => !e.AllDay && !e.Cancelled && e.End > e.Start)
             .OrderBy(e => e.Start)
@@ -567,6 +568,7 @@ public static partial class Shell
             Zone = ctx.Clock.Zone,
             Classes = [.. host.Classes().Select(c => (c.Name, (IBrush)Skin.ClassDot(c.Color), c.Lectures))],
             GroupOf = host.GroupOf,
+            Archived = c => host.ArchivedIn(c) is not null,
             ForSchool = host.ForSchool,
             Lectures = lectures,
             Due = due,
@@ -607,7 +609,7 @@ public static partial class Shell
     static FolderPickerModel? PickerFor(string id, string folder)
     {
         if (host.Remote() is null) return null;
-        return new FolderPickerModel(host.Classes().Select(c => (c.Name, host.GroupOf(c.Name), (IBrush)Skin.ClassDot(c.Color), c.Lectures)), folder)
+        return new FolderPickerModel(host.ClassesInUse().Select(c => (c.Name, host.GroupOf(c.Name), (IBrush)Skin.ClassDot(c.Color), c.Lectures)), folder)
         {
             OnPick = to => Run(() => MoveNoteAsync(id, folder, to, say: true), "MoveNote"),
             OnNew = name => Run(() => MoveToNewFolderAsync(id, folder, name), "MoveToNewFolder"),
