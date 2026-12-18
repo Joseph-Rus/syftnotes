@@ -95,6 +95,8 @@ public static class SettingsIndex
         new() { Section = "Recording", Title = "Also record what this computer plays (a lecture on Zoom or Teams)",
             Detail = "Records the computer's own sound as well as the microphone.",
             Words = "zoom teams meet online system audio computer sound video call", Key = "computer_audio", Short = "Recording the computer's sound", Takes = OnOff, Only = "records" },
+        new() { Section = "Recording", Title = "Show the small recorder over other apps while recording", Detail = "Off, a recording shows only in the menu bar or tray.",
+            Words = "pill floating recorder hide meeting screen share overlay", Key = "show_pill", Short = "The small recorder over other apps", Takes = OnOff, Only = "records" },
         new() { Section = "Recording", Title = "Tell speakers apart in the transcript", Detail = "Marks where a voice other than the lecturer's speaks.",
             Words = "speakers diarization voices who talking questions students", Key = "speakers", Short = "Telling speakers apart", Takes = OnOff, Only = "records" },
         new() { Section = "Recording", Title = "Keep recordings", Detail = "Days the audio stays after a lecture is filed (0 keeps it).",

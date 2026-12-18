@@ -14,8 +14,8 @@ namespace StudyStash.Core.Ai;
 /// highlighted, is taken with Enter. It's the one a student's Pro or Max plan signs in with; the others (the Anthropic
 /// Console's pay-per-use billing, a company's cloud platform) are for developers and companies, and would leave a
 /// student billed by the token or unable to sign in.</item>
-/// <item>Antigravity CLI (Gemini) asking which login method: "Google OAuth", the first choice, already highlighted, is
-/// taken with Enter. It's the personal Google account a student signs in with; the other (a Google Cloud project) is
+/// <item>Antigravity CLI (Gemini) asking which login method: "Continue with Google" ("Google OAuth" in older ones), the
+/// first choice, already highlighted, is taken with Enter. It's the personal Google account a student signs in with; the other (a Google Cloud project) is
 /// for developers.</item>
 /// <item>"Press Enter to open the browser", "Press Enter to continue": Enter, as any person would.</item>
 /// <item>"Open the browser? (Y/n)": Enter, the default, yes.</item>
@@ -295,7 +295,7 @@ public sealed partial class SignInScreen
     [GeneratedRegex(@"Claude account with subscription|Claude (Pro|Max)? ?subscription", RegexOptions.IgnoreCase)]
     private static partial Regex SubscriptionChoice();
 
-    [GeneratedRegex(@"^\s*[❯›>▶►]?\s*1\. Google OAuth\s*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^\s*[❯›>▶►]?\s*1\. (Google OAuth|(Continue|Sign in|Log in) with Google)\s*$", RegexOptions.IgnoreCase)]
     private static partial Regex GoogleAccountChoice();
 
     // Antigravity's "If you aren't automatically redirected, paste the authorization code below:", and its print mode's

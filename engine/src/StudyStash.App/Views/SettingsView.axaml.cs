@@ -28,12 +28,17 @@ public partial class SettingsView : UserControl
         // Fixed, like the design's canvas: set here (not by a style on the root matching itself) so it always wins.
         Width = 900;
         Height = mac ? 780 : 860;
-        // The library's fields save when they're left, or on Return.
-        LibraryName.LostFocus += (_, _) => Run(m => m.Lib.SaveNameCommand);
-        OnReturn(LibraryName, m => m.Lib.SaveNameCommand);
-        OnReturn(NewPassword, m => m.Lib.SavePasswordCommand);
-        OnReturn(NewLibraryClass, m => m.Lib.AddClassCommand);
-        OnReturn(NewFolder, m => m.Lib.AddFolderCommand);
+        // The library's fields save when they're left, or on Return. Heard here: their page is built when it's first shown.
+        AddHandler(LostFocusEvent, (_, e) =>
+        {
+            if (e.Source is TextBox { Name: "LibraryName" }) Run(m => m.Lib.SaveNameCommand);
+        });
+        KeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Enter || e.Source is not TextBox box || Saves(box.Name) is not { } save) return;
+            e.Handled = true;
+            Run(save);
+        };
         DataContextChanged += (_, _) =>
         {
             if (watched is not null) watched.Spotlit -= Spotlight;
@@ -96,11 +101,14 @@ public partial class SettingsView : UserControl
         if (DataContext is SettingsModel m) command(m).Execute(null);
     }
 
-    void OnReturn(TextBox box, Func<SettingsModel, IAsyncRelayCommand> command) => box.KeyDown += (_, e) =>
+    /// <summary>What Return does in a field of the library's pages; null for any other.</summary>
+    static Func<SettingsModel, IAsyncRelayCommand>? Saves(string? field) => field switch
     {
-        if (e.Key != Key.Enter) return;
-        e.Handled = true;
-        Run(command);
+        "LibraryName" => m => m.Lib.SaveNameCommand,
+        "NewPassword" => m => m.Lib.SavePasswordCommand,
+        "NewLibraryClass" => m => m.Lib.AddClassCommand,
+        "NewFolder" => m => m.Lib.AddFolderCommand,
+        _ => null,
     };
 
     void OnClassLostFocus(object? sender, RoutedEventArgs e) => Run(m => m.Lib.SaveClassesCommand);

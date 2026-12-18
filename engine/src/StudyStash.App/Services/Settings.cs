@@ -197,6 +197,7 @@ public sealed partial class SettingsModel : ObservableObject, IDisposable
     [ObservableProperty] public partial string LiveTranscriptLine { get; set; } = "";
     [ObservableProperty] public partial bool ComputerAudio { get; set; }
     [ObservableProperty] public partial bool Speakers { get; set; }
+    [ObservableProperty] public partial bool ShowPill { get; set; } = true;
     /// <summary>Under "Tell speakers apart": what it does, or where its model is.</summary>
     [ObservableProperty] public partial string SpeakersLine { get; set; } = "";
     [ObservableProperty] public partial string KeepAudio { get; set; } = "30";
@@ -485,6 +486,7 @@ public sealed partial class SettingsModel : ObservableObject, IDisposable
         LiveTranscript = host.Settings.LiveTranscript;
         ComputerAudio = host.Settings.ComputerAudio;
         Speakers = host.Settings.Speakers;
+        ShowPill = host.Settings.ShowPill;
         SpeakersLine = SpeakersWords(host);
         KeepAudio = host.Settings.KeepAudioDays.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Shortcuts = host.Settings.Shortcuts;
@@ -736,6 +738,11 @@ public sealed partial class SettingsModel : ObservableObject, IDisposable
     partial void OnComputerAudioChanged(bool value)
     {
         if (!loading) host.Save(s => s.ComputerAudio = value);
+    }
+
+    partial void OnShowPillChanged(bool value)
+    {
+        if (!loading) host.Save(s => s.ShowPill = value);
     }
 
     partial void OnSpeakersChanged(bool value)

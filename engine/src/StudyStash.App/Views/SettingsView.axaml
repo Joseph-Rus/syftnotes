@@ -540,7 +540,8 @@
           <ScrollViewer VerticalScrollBarVisibility="Auto" IsVisible="{Binding OnPlainPage}">
             <StackPanel Classes="pagebody">
               <!-- General -->
-              <StackPanel IsVisible="{Binding OnGeneral}" Spacing="8">
+              <c:Later When="{Binding OnGeneral}">
+              <StackPanel Spacing="8">
                 <TextBlock Classes="h" Text="General" />
                 <TextBlock Classes="body lede" Text="How Syft Notes starts and updates, its shortcuts, and setup." />
                 <TextBlock Classes="section" Text="Startup" />
@@ -706,11 +707,13 @@
                   </StackPanel>
                 </Border>
               </StackPanel>
+              </c:Later>
 
               <!-- Appearance -->
               <!-- Shortcuts: every key the student can change, and whether search and Record work from any app. -->
 
-              <StackPanel IsVisible="{Binding OnAppearance}" Spacing="8">
+              <c:Later When="{Binding OnAppearance}">
+              <StackPanel Spacing="8">
                 <TextBlock Classes="h" Text="Appearance" />
                 <TextBlock Classes="body lede" Text="Pick how Syft Notes looks." />
                 <TextBlock Classes="section" Text="Mode" />
@@ -733,9 +736,11 @@
                 </Border>
                 <TextBlock Classes="say" Text="Light and dark set the whole app at once: the dropdown, quick panel, recorder, library and setup." />
               </StackPanel>
+              </c:Later>
 
               <!-- Connection: which library this computer uses (and, where it runs one, that library's process) -->
-              <StackPanel IsVisible="{Binding OnConnection}" Spacing="8">
+              <c:Later When="{Binding OnConnection}">
+              <StackPanel Spacing="8">
                 <TextBlock Classes="h" Text="Connection" />
                 <c:PageText Classes="body lede" Text="{Binding LibraryLine}" />
                 <!-- The library runs here: what it's doing, and its page. Nothing to connect to: using another computer's
@@ -825,9 +830,11 @@
                 </Border>
                 <c:PageText Classes="say" MaxWidth="560" Text="{Binding SwitchSay}" IsVisible="{Binding SwitchSay, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
               </StackPanel>
+              </c:Later>
 
               <!-- Recording -->
-              <StackPanel IsVisible="{Binding OnRecording}" Spacing="8">
+              <c:Later When="{Binding OnRecording}">
+              <StackPanel Spacing="8">
                 <TextBlock Classes="h" Text="Recording" />
                 <TextBlock Classes="body lede" Text="Each lecture is written down on this computer by the model you pick. The recording never leaves it; the library gets the transcript." />
                 <TextBlock Classes="section" Text="Transcription model" />
@@ -908,16 +915,22 @@
                   <TextBlock Text="Tell speakers apart in the transcript" FontSize="{DynamicResource FontBody}" />
                 </CheckBox>
                 <TextBlock Classes="say" Text="{Binding SpeakersLine}" TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Left" />
+                <CheckBox Name="ShowPill" IsChecked="{Binding ShowPill}" Margin="0,16,0,0">
+                  <TextBlock Text="Show the small recorder over other apps while recording" FontSize="{DynamicResource FontBody}" />
+                </CheckBox>
+                <TextBlock Classes="say" Text="Off, a recording shows only in the menu bar or tray. Open it from there with Show recorder." TextWrapping="Wrap" MaxWidth="480" HorizontalAlignment="Left" />
                 <TextBlock Classes="section" Text="Keep recordings" />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <Border Classes="field" Width="64"><TextBox Classes="bare" Text="{Binding KeepAudio}" AutomationProperties.Name="Days to keep recordings" /></Border>
                   <TextBlock Classes="say" Text="days after they're filed (0 keeps them). The notes and transcript stay." Margin="0" VerticalAlignment="Center" />
                 </StackPanel>
               </StackPanel>
+              </c:Later>
 
               <!-- Your library: its own settings, through its API (Library, Classes, Notes and sorting, Folders). Every
                    row is one grid: its words on the left, its control in the right column on the row's centre line. -->
-              <StackPanel IsVisible="{Binding OnLibraryPage}" Spacing="8">
+              <c:Later When="{Binding OnLibraryPage}">
+              <StackPanel Spacing="8">
                 <TextBlock Classes="h" Text="{Binding LibraryPageTitle}" />
                 <TextBlock Classes="body lede" Text="{Binding LibraryPageLine}" />
                 <TextBlock Classes="say" Text="Asking your library…" IsVisible="{Binding Lib.IsLoading}" />
@@ -1329,26 +1342,22 @@
                   </StackPanel>
                 </StackPanel>
               </StackPanel>
+              </c:Later>
 
               <!-- Canvas: its own pane (design 06), in the page's margins like every other section -->
-              <Panel IsVisible="{Binding OnCanvas}">
-                <Panel IsVisible="{Binding IsMac}">
-                  <v:MacCanvasSettings DataContext="{Binding Canvas}" />
-                </Panel>
-                <Panel IsVisible="{Binding IsWin}">
-                  <v:WinCanvasSettings DataContext="{Binding Canvas}" />
-                </Panel>
-              </Panel>
+              <c:Later When="{Binding OnCanvas}">
+                <c:BySkin Mac="{x:Type v:MacCanvasSettings}" Win="{x:Type v:WinCanvasSettings}" DataContext="{Binding Canvas}" />
+              </c:Later>
 
               <!-- Phone: adding one, and the phones already added -->
-              <Panel IsVisible="{Binding OnPhone}">
-                <v:MacPhones DataContext="{Binding Phones}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsMac}" />
-                <v:WinPhones DataContext="{Binding Phones}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsWin}" />
-              </Panel>
+              <c:Later When="{Binding OnPhone}">
+                <c:BySkin Mac="{x:Type v:MacPhones}" Win="{x:Type v:WinPhones}" DataContext="{Binding Phones}" />
+              </c:Later>
 
               <!-- Granola: sign in to it (on its own page, in the browser), then the lectures there that Syft Notes doesn't
                    have, each with Transfer, and whether a new one is announced. -->
-              <Panel IsVisible="{Binding OnGranola}">
+              <c:Later When="{Binding OnGranola}">
+              <Panel>
                 <StackPanel Name="GranolaPage" DataContext="{Binding Granola}" x:DataType="vm:GranolaSettingsModel" Spacing="8">
                   <TextBlock Classes="h" Text="Granola" />
                   <TextBlock Classes="body lede" Text="{x:Static vm:GranolaSettingsModel.About}" TextWrapping="Wrap" />
@@ -1443,33 +1452,32 @@
                   <TextBlock Classes="say" Text="{x:Static vm:GranolaSettingsModel.PlanNote}" />
                 </StackPanel>
               </Panel>
+              </c:Later>
 
               <!-- Calendars: pasting a feed, Connect buttons for kinds that offer one, and the sources already added -->
-              <Panel IsVisible="{Binding OnCalendars}">
-                <v:MacCalendarSettings DataContext="{Binding Calendars}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsMac}" />
-                <v:WinCalendarSettings DataContext="{Binding Calendars}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsWin}" />
-              </Panel>
+              <c:Later When="{Binding OnCalendars}">
+                <c:BySkin Mac="{x:Type v:MacCalendarSettings}" Win="{x:Type v:WinCalendarSettings}" DataContext="{Binding Calendars}" />
+              </c:Later>
             </StackPanel>
           </ScrollViewer>
 
           <!-- Your AI: whatever's wrong with an AI above (design 18), then a card per AI with its one Connect (design 13), and
                under Advanced settings the power options, the AI apps' own switches (design 14) and opening a class in
                Claude Code. One page, one scroll. -->
-          <DockPanel IsVisible="{Binding OnAi}">
+          <c:Later When="{Binding OnAi}">
+          <DockPanel>
             <Panel DockPanel.Dock="Top" IsVisible="{Binding AiProblems.Problems.Count, Converter={x:Static c:Converters.Some}}">
-              <v:MacAiProblems Classes="problems" DataContext="{Binding AiProblems}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsMac}" />
-              <v:WinAiProblems Classes="problems" DataContext="{Binding AiProblems}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsWin}" />
+              <c:BySkin ViewClasses="problems" Mac="{x:Type v:MacAiProblems}" Win="{x:Type v:WinAiProblems}" DataContext="{Binding AiProblems}" />
             </Panel>
             <ScrollViewer Name="AiPage" VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="40,30,40,40" MaxWidth="{Binding AiPageWidth}">
                 <Panel>
-                  <v:MacAiEngines DataContext="{Binding Engines}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsMac}" />
-                  <v:WinAiEngines DataContext="{Binding Engines}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsWin}" />
+                  <c:BySkin Mac="{x:Type v:MacAiEngines}" Win="{x:Type v:WinAiEngines}" DataContext="{Binding Engines}" />
                 </Panel>
-                <StackPanel Spacing="24" Margin="0,24,0,0" IsVisible="{Binding Engines.AdvancedOpen}">
+                <c:Later When="{Binding Engines.AdvancedOpen}">
+                <StackPanel Spacing="24" Margin="0,24,0,0">
                   <Panel>
-                    <v:MacAiAccess DataContext="{Binding Access}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsMac}" />
-                    <v:WinAiAccess DataContext="{Binding Access}" IsVisible="{Binding $parent[UserControl].((s:SettingsModel)DataContext).IsWin}" />
+                    <c:BySkin Mac="{x:Type v:MacAiAccess}" Win="{x:Type v:WinAiAccess}" DataContext="{Binding Access}" />
                   </Panel>
                   <StackPanel>
                     <TextBlock Classes="section gap" Text="Open a class in Claude Code" IsVisible="{Binding Lib.HasTerminals}" />
@@ -1494,13 +1502,16 @@
                     </Border>
                   </StackPanel>
                 </StackPanel>
+                </c:Later>
               </StackPanel>
             </ScrollViewer>
           </DockPanel>
+          </c:Later>
 
           <!-- Ask your AI: the student's own AI, finding and changing settings (it pads and scrolls itself, with the
                field at the bottom) -->
-          <Panel IsVisible="{Binding OnAssistant}">
+          <c:Later When="{Binding OnAssistant}">
+          <Panel>
           <DockPanel Classes="assistant" DataContext="{Binding Assistant}" x:DataType="vm:SettingsChatModel">
             <StackPanel DockPanel.Dock="Top" Spacing="8">
               <Grid ColumnDefinitions="*,Auto">
@@ -1613,6 +1624,7 @@
             </Panel>
           </DockPanel>
           </Panel>
+          </c:Later>
           </Panel>
         </Border>
       </Grid>

@@ -479,6 +479,8 @@
                     <c:PageText Name="OfferLine" Classes="free-ai-lead" Text="{Binding OfferLine}" />
                     <c:PageText Classes="free-ai-more" Text="{x:Static vm:FreeAiModel.OfferMore}" />
                     <WrapPanel Margin="0,6,0,0">
+                      <Button Name="RewriteFailed" Classes="btn sm ink" Margin="0,0,8,8" Content="Rewrite notes" Command="{Binding RewriteCommand}" IsVisible="{Binding Failed}"
+                              ToolTip.Tip="Has your AI write these notes again" />
                       <Button Name="CopyForAi" Classes="btn sm" Margin="0,0,8,8" Command="{Binding CopyForAiCommand}" AutomationProperties.Name="Copy for your AI"
                               ToolTip.Tip="Copies what to ask, and the transcript, for ChatGPT, Claude or Gemini on the web">
                         <StackPanel Orientation="Horizontal" Spacing="8">

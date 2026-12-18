@@ -93,6 +93,16 @@ public class SignInScreenTests
         Assert.Empty(other.Answered);
     }
 
+    /// <summary>Antigravity renamed its first choice: both names are the Google account, taken only while highlighted.</summary>
+    [Theory]
+    [InlineData("Google OAuth", "Use a Google Cloud project")]
+    [InlineData("Continue with Google", "Use enterprise SSO")] // agy 1.6.1
+    public void Antigravitys_login_method_is_answered_with_the_Google_account_only_while_it_is_highlighted(string google, string other)
+    {
+        Assert.Equal("\r", Feed(new SignInScreen(), $" Select login method:\r\n > 1. {google}\r\n   2. {other}\r\n"));
+        Assert.Equal("", Feed(new SignInScreen(), $" Select login method:\r\n   1. {google}\r\n > 2. {other}\r\n"));
+    }
+
     [Fact]
     public void Press_Enter_and_a_yes_to_the_browser_are_answered_and_nothing_else_ever_is()
     {

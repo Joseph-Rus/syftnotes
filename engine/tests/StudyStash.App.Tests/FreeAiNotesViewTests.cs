@@ -40,6 +40,28 @@ public class FreeAiNotesViewTests
         return window;
     }
 
+    /// <summary>The AI tried and couldn't write the notes: Rewrite notes asks the library again. Not offered when none tried.</summary>
+    [AvaloniaTheory]
+    [InlineData(SkinKind.Mac)]
+    [InlineData(SkinKind.Win)]
+    public async Task Notes_an_AI_could_not_write_offer_to_be_written_again(SkinKind skin)
+    {
+        var (page, free) = NoNotes(new FakeAiLibrary());
+        int asked = 0;
+        free.OnRewrite = () => Task.FromResult(++asked > 1);
+        var window = Show(page, skin);
+        Assert.False(window.Part<Button>("RewriteFailed").IsEffectivelyVisible);
+
+        free.Failed = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(window.Part<Button>("RewriteFailed").IsEffectivelyVisible);
+        await free.RewriteCommand.ExecuteAsync(null);
+        Assert.Equal("Your library isn't answering. Try again in a moment.", free.Say);
+        await free.RewriteCommand.ExecuteAsync(null);
+        Assert.Equal((2, false), (asked, free.HasSay));
+        window.Close();
+    }
+
     [AvaloniaTheory]
     [InlineData(SkinKind.Mac)]
     [InlineData(SkinKind.Win)]

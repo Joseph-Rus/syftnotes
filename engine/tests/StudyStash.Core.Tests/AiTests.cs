@@ -181,6 +181,25 @@ public class AiTests
         Assert.DoesNotContain("-m", own);
     }
 
+    /// <summary>A Codex too old for the student's model (Homebrew's, say) gives way to another copy on the computer (the
+    /// ChatGPT app's), which is used at once from then on; with no other, it says to update instead of OpenAI's JSON.</summary>
+    [Fact]
+    public async Task A_codex_too_old_for_the_model_gives_way_to_a_newer_copy()
+    {
+        using var dir = new TempDir();
+        string old = FakeAgents.WriteCli(dir["brew"], "codex"), app = FakeAgents.WriteCli(dir["app"], "codex");
+        FakeAgents.Replay(dir["brew"], ["""{"type":"error","message":"{\"type\":\"error\",\"status\":400,\"error\":{\"message\":\"The 'gpt-next' model is not supported when using Codex with a ChatGPT account.\",\"code\":\"model_not_found\"}}"}"""]);
+        FakeAgents.Replay(dir["app"], ["""{"type":"item.completed","item":{"type":"agent_message","text":"ready"}}""", """{"type":"turn.completed"}"""]);
+        var alone = await new CodexProvider { At = old, ConfigPath = () => dir["none.toml"], Copies = () => [old] }.CompleteAsync(new AiRequest("hi", dir.Path));
+        Assert.Equal((false, CodexProvider.TooOld), (alone.Ok, alone.Text));
+
+        var codex = new CodexProvider { At = old, ConfigPath = () => dir["none.toml"], Copies = () => [old, app] };
+        var first = await codex.CompleteAsync(new AiRequest("hi", dir.Path));
+        Assert.Equal((true, "ready"), (first.Ok, first.Text));
+        Assert.True((await codex.CompleteAsync(new AiRequest("again", dir.Path))).Ok);
+        Assert.Equal((2, 2), (FakeAgents.Turns(dir["brew"]), FakeAgents.Turns(dir["app"]))); // straight to it the next time
+    }
+
     [Fact]
     public void On_windows_the_prompt_goes_in_on_input_where_no_command_line_can_cut_it()
     {

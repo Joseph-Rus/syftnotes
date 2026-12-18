@@ -644,6 +644,12 @@ public static partial class Shell
 
         recorder.OnPause = TogglePause;
         recorder.OnStop = () => StopRecording();
+        recorder.OnHide = () =>
+        {
+            recorderHidden = true;
+            recorder.Expanded = false;
+            ShowRecorderIfAway();
+        };
         // The pointer on the pill: its card quotes the last lines heard, so the live words come while it's there.
         recorder.PropertyChanged += (_, e) =>
         {
@@ -653,6 +659,12 @@ public static partial class Shell
         };
         recorder.OnExpand = expanded =>
         {
+            // Made small again when the small one isn't wanted: it goes.
+            if (!expanded && !WantsPill)
+            {
+                ShowRecorderIfAway();
+                return;
+            }
             RecorderTakesKeyboard(expanded);
             recorderWindow?.Refit(PlaceRecorder);
             host.WatchLiveWords(WatchingWords());
@@ -1845,6 +1857,12 @@ public static partial class Shell
             behindToldFor = live.Id;
             Program.Log($"[whisper] {live.Id}: the transcript is {TimedText.Clock(host.Recorder.Elapsed - live.TranscribedSeconds)} behind with {host.Model.Name}");
             Toast(behind.Title, behind.Text, "Settings", () => ShowSettings("Recording"), NoticeTimes.Advice);
+        }
+        // Switched in Settings while it records: the small recorder goes, or comes back, now.
+        if (pillWanted != WantsPill)
+        {
+            pillWanted = WantsPill;
+            ShowRecorderIfAway();
         }
         host.WatchLiveWords(WatchingWords());
         string elapsed = TimedText.Clock(host.Recorder.Elapsed);

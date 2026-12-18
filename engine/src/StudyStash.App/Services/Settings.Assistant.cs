@@ -52,6 +52,7 @@ public sealed partial class SettingsModel
                     "language" => new SettingNow(e, m.Language.Length > 0 ? m.Language : "auto"),
                     "computer_audio" => new SettingNow(e, OnOff(m.ComputerAudio)),
                     "speakers" => new SettingNow(e, OnOff(m.Speakers)),
+                    "show_pill" => new SettingNow(e, OnOff(m.ShowPill)),
                     "keep_recordings_days" => new SettingNow(e, m.KeepAudio),
                     "display_name" => new SettingNow(e, m.DisplayName),
                     "library_auto_update" => new SettingNow(e, OnOff(m.Lib.AutoUpdate)),
@@ -150,6 +151,10 @@ public sealed partial class SettingsModel
                 case "speakers":
                     if (on is not { } speakers) return needsOnOff;
                     m.Speakers = speakers;
+                    return null;
+                case "show_pill":
+                    if (on is not { } pill) return needsOnOff;
+                    m.ShowPill = pill;
                     return null;
                 case "keep_recordings_days":
                     if (!int.TryParse(v.Split(' ')[0], NumberStyles.None, CultureInfo.InvariantCulture, out int days) || days > 3650)
