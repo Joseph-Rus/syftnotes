@@ -37,8 +37,6 @@ public sealed partial class LibraryReader(Config cfg, Store store)
                 ["name"] = c.Name, ["lectures"] = counts.GetValueOrDefault(c.Name), ["color"] = c.Color >= 0 ? c.Color : index, ["description"] = c.Description,
                 // The sidebar section it's in: "" for Classes, else one of the student's own folders ("Projects").
                 ["group"] = c.Group,
-                // The archive's folder it was put away in ("Fall 2026", "" for none); null while it's in use.
-                ["archived"] = c.Archived,
                 // Folders on the library's computer that go with it (a project's repo, say), not part of the library.
                 ["folders"] = new JsonArray(linked.Where(f => f.Class == c.Name).Select(f => (JsonNode?)new JsonObject
                 {
@@ -49,6 +47,8 @@ public sealed partial class LibraryReader(Config cfg, Store store)
                 // Its other names (one it had before a rename, say), so a laptop's lectures filed under an old name can follow it.
                 ["aliases"] = new JsonArray(c.Aliases.Select(a => (JsonNode?)a).ToArray()),
             });
+            // The archive's folder it was put away in ("Fall 2026", "" for none); not said while it's in use.
+            if (c.Archived is not null) classes[^1]!["archived"] = c.Archived;
             index++;
         }
         // Lectures filed under a class since removed from the config still show, after the rest.
