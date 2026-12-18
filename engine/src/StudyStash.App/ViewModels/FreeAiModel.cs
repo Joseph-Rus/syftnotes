@@ -175,6 +175,38 @@ public sealed partial class FreeAiModel : ObservableObject
     public string OfferLine => $"No paid AI? Ask the Claude app to “write notes for this {Noun}” and they'll appear here.";
     public const string OfferMore = "Or use any free chat: Copy for your AI, paste it into ChatGPT, Claude or Gemini, then bring back what it writes with Paste notes.";
 
+    // --- Rewrite notes ---------------------------------------------------------------------------------------------
+
+    /// <summary>The AI that writes the notes tried and couldn't: the card offers to have it try again.</summary>
+    [ObservableProperty] public partial bool Failed { get; set; }
+
+    /// <summary>Asks the library to write this lecture's notes again: false when it isn't answering.</summary>
+    public Func<Task<bool>>? OnRewrite { get; set; }
+
+    [RelayCommand]
+    public async Task Rewrite()
+    {
+        if (Busy || OnRewrite is null) return;
+        Busy = true;
+        Say = null;
+        try
+        {
+            if (!await OnRewrite()) Say = "Your library isn't answering. Try again in a moment.";
+        }
+        catch (LibraryRefusedException e)
+        {
+            Say = Sentence(e.Message);
+        }
+        catch (Exception e) when (LibraryCall.Handled(e, "[free-ai] Rewrite"))
+        {
+            Say = "Your library isn't answering. Try again in a moment.";
+        }
+        finally
+        {
+            Busy = false;
+        }
+    }
+
     // --- Copy for your AI -------------------------------------------------------------------------------------------
 
     /// <summary>A lecture too long for one message of a free chat: its parts, each copied on its own.</summary>

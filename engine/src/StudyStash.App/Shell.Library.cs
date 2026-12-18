@@ -314,7 +314,7 @@ public static partial class Shell
         ShowFreeAi(note, has: notes.Length > 0 && !mine, offer: !writing && notes.Length == 0 && heard && S(l["no_notes"]) != Summarize.NoNotesShort,
             // No AI writes notes yet: the card asks which. Over its usage limit: it says until when.
             choose: FreeAiModel.AsksWhichAi(S(l["no_notes"]), error), limitedBy: notes.Length == 0 ? Core.Ai.Engines.WaitsForLimit(error) : null,
-            limitedUntil: Core.Ai.Engines.LimitUntil(error));
+            limitedUntil: Core.Ai.Engines.LimitUntil(error), failed: error.Length > 0);
         // Notes to read that nothing is writing now (with none written, what the student typed) can be edited and rewritten.
         ShowLectureAi(l, note, written: !writing && (notes.Length > 0 || (mine && S(l["error"]).Length == 0)));
         ShowLectureFiles(note);
@@ -327,7 +327,7 @@ public static partial class Shell
     /// app or any free chat can write them; Copy for your AI and Paste notes, there and in the notes' ⋯ menu. The same
     /// lecture read again keeps its model, so what's pasted and not saved stays.
     /// </summary>
-    static void ShowFreeAi(NoteModel note, bool has, bool offer, bool choose = false, string? limitedBy = null, string limitedUntil = "")
+    static void ShowFreeAi(NoteModel note, bool has, bool offer, bool choose = false, string? limitedBy = null, string limitedUntil = "", bool failed = false)
     {
         if (library.FreeAi is not { } free || free.LectureId != note.Id)
         {
@@ -337,6 +337,13 @@ public static partial class Shell
                 Copy = text => mainWindow?.Clipboard?.SetTextAsync(text) ?? Task.CompletedTask,
                 // Based on the library's own notes, as the page has them: notes that arrived meanwhile aren't replaced unseen.
                 BasedOn = () => library.Notes is { } n && n.LectureId == id ? Notes.Fingerprint(n.Written) : null,
+                OnRewrite = async () =>
+                {
+                    if (host.Remote() is not { } lib) return false;
+                    await lib.RewriteAsync(id);
+                    if (pageState.Lecture == id) Run(() => ShowLectureAsync(id, library.Note?.ShowTranscript == true), "ShowLecture");
+                    return true;
+                },
             };
             free.Saved += () => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
             {
@@ -346,6 +353,7 @@ public static partial class Shell
         free.HasNotes = has;
         free.Offer = offer && !has;
         free.Choose = choose;
+        free.Failed = failed;
         // Ollama is set up in Settings → Your AI (its download is big, and it's for the comfortable with it).
         free.OnGetReady = engine =>
         {
