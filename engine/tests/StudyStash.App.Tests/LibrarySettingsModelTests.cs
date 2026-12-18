@@ -463,6 +463,29 @@ public class LibrarySettingsModelTests
         Assert.Equal("42 lectures are queued for a new summary.", lib.Say);
     }
 
+    /// <summary>The library kept running in the background can't install a version itself and says so; the app on the same
+    /// computer can, so Update now is there. A laptop asking another computer's library goes by what that one says.</summary>
+    [AvaloniaTheory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Update_now_shows_when_this_app_does_the_updating(bool here, bool shows)
+    {
+        var fake = new FakeLibrarySettings();
+        var u = fake.Settings["updates"]!;
+        (u["newer"], u["latest"], u["can_update"]) = (true, "v99.0.0", false);
+        int pressed = 0;
+        var lib = new LibrarySettingsModel(() => fake.Call)
+        {
+            IsHere = here, UpdateHere = here ? () => { pressed++; return Task.FromResult("Updating"); } : null,
+        };
+        await lib.Load();
+        Assert.StartsWith("Version 99.0.0 is out.", lib.UpdateLine);
+        Assert.Equal(shows, lib.CanUpdateNow);
+        if (!shows) return;
+        await lib.UpdateNowCommand.ExecuteAsync(null);
+        Assert.Equal((1, false), (pressed, lib.CanUpdateNow));
+    }
+
     [AvaloniaFact]
     public async Task Updates_here_say_this_apps_version_even_with_no_library_answering()
     {
