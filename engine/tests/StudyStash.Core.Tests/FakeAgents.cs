@@ -134,7 +134,7 @@ public static class FakeAgents
           [ -f "$D/region" ] && { echo "Error: User location is not supported for the API use." >&2; exit 1; }
           { [ -t 0 ] && [ ! -f "$D/login-fails" ]; } || { echo "Error: authentication required. Run 'agy' to log in, then retry." >&2; exit 1; }
           echo " Welcome to the Antigravity CLI. You are currently not signed in."
-          printf ' Select login method:\n > 1. Google OAuth\n   2. Use a Google Cloud project\n'
+          printf ' Select login method:\n > 1. Continue with Google\n   2. Use enterprise SSO\n'
           read -r choice || exit 1
           # The browser openers the real one would run, as its PATH finds them (never run here).
           { command -v open; command -v xdg-open; } > "$D/openers.txt"
@@ -260,8 +260,8 @@ public static class FakeAgents
           if ([Console]::IsInputRedirected -or (Test-Path "$D\login-fails")) { [Console]::Error.WriteLine("Error: authentication required. Run 'agy' to log in, then retry."); exit 1 }
           ' Welcome to the Antigravity CLI. You are currently not signed in.'
           ' Select login method:'
-          ' > 1. Google OAuth'
-          '   2. Use a Google Cloud project'
+          ' > 1. Continue with Google'
+          '   2. Use enterprise SSO'
           $choice = [Console]::ReadLine()
           # The browser opener the real one would run, as its PATH finds it (never run here).
           (Get-Command rundll32 -CommandType Application | Select-Object -First 1).Source | Set-Content "$D\openers.txt"
