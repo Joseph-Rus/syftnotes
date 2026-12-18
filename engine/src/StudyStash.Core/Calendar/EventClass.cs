@@ -74,7 +74,7 @@ public static partial class EventClass
     public static List<ClassHint> Of(Config cfg)
     {
         var canvas = CanvasSettings.Load(cfg.Home);
-        return [.. cfg.Classes.Select(c => new ClassHint(c.Name, c.Aliases,
+        return [.. cfg.InUse.Select(c => new ClassHint(c.Name, c.Aliases,
             canvas.Courses.TryGetValue(c.Name, out long id) && canvas.CourseInfo.TryGetValue(id.ToString(CultureInfo.InvariantCulture), out var info)
                 ? CourseNames.ShortCode(info.Code, info.Name) : ""))];
     }
@@ -82,6 +82,7 @@ public static partial class EventClass
     /// <summary>The classes in a library's /api/v2/library answer (on a laptop): name, aliases and code.</summary>
     public static List<ClassHint> From(JsonObject? overview) =>
         [.. (overview?["classes"] as JsonArray ?? []).OfType<JsonObject>()
+            .Where(c => c["archived"] is null)
             .Select(c => new ClassHint(Str(c["name"]), [.. (c["aliases"] as JsonArray ?? []).Select(Str).Where(a => a.Length > 0)], Str(c["code"])))
             .Where(c => c.Name.Length > 0)];
 

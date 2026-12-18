@@ -925,7 +925,7 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
             };
             var answer = await reader.AskAsync(question, request.Lecture, request.Class, request.Live,
                 request.LiveTitle is { Length: > 0 } t ? t : "This lecture", AskWith(who, model, timer.Token, written, said => note = said), earlier,
-                request.Agenda);
+                request.Agenda, request.Class ?? request.Place?.Class);
             Record(who, true, "");
             if (answer["remembered"] is JsonValue rv && rv.TryGetValue(out int n)) remembered = n;
             return answer;

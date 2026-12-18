@@ -53,7 +53,7 @@
   <Border Classes="ask" ClipToBounds="False">
     <Grid Name="Row" ColumnDefinitions="*,12,Auto,2,Auto,2,Auto,2,Auto,8,Auto" RowDefinitions="Auto,Auto" VerticalAlignment="Center">
       <TextBox Name="AskInput" c:OneLinePaste.IsOn="True" Classes="bare" Text="{Binding Question}" PlaceholderText="{Binding Placeholder}" PlaceholderForeground="{DynamicResource InkSubtle}"
-               FontSize="15.5" VerticalAlignment="Center" AutomationProperties.Name="Ask about your lectures">
+               FontSize="15.5" VerticalAlignment="Center" AutomationProperties.Name="Ask about your notes">
         <TextBox.KeyBindings>
           <KeyBinding Gesture="Enter" Command="{Binding AskCommand}" />
           <KeyBinding Gesture="Tab" Command="{Binding PickFirstRecipeCommand}" />

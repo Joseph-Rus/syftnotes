@@ -277,7 +277,7 @@ public sealed partial class LibraryWeb
             Admin = role == "admin", Current = current, Password = cfg.PoolPassword.Length > 0, Back = back, Nonce = options.Nonce(),
             Chat = ChatOn,
             Inbox = ChatOn ? (Directory.Exists(Path.Combine(cfg.PoolDir, "Inbox")) ? Directory.EnumerateFiles(Path.Combine(cfg.PoolDir, "Inbox"), "*.md").Count() : 0) : null,
-            Due = CanvasOn ? StudyStash.Core.Canvas.Assignments.Upcoming(StudyStash.Core.Canvas.Assignments.Shown(cfg.Home), DateTime.Now, 7).Count : null,
+            Due = CanvasOn ? StudyStash.Core.Canvas.Assignments.Upcoming(ShownInUse(), DateTime.Now, 7).Count : null,
         };
     }
 
@@ -951,7 +951,7 @@ public sealed partial class LibraryWeb
             var aliases = f.Get($"class_aliases_{i}").Split(',').Select(Py.Strip).Where(a => a.Length > 0).ToList();
             // The page doesn't show a class's sidebar folder ("Clubs") or its colour, so it keeps the ones it had.
             var had = cfg.Classes.FirstOrDefault(c => c.Name == name || (was.Length > 0 && c.Name == was));
-            classes.Add(new ClassDef(name, aliases, Py.Strip(f.Get($"class_desc_{i}")), had?.Group ?? "", had?.Color ?? -1));
+            classes.Add(new ClassDef(name, aliases, Py.Strip(f.Get($"class_desc_{i}")), had?.Group ?? "", had?.Color ?? -1, had?.Archived));
             seen.Add(name);
             if (was.Length > 0 && was != name && cfg.Classes.Any(c => c.Name == was)) renames.Add(new ClassRenameStep(was, name, 0, ""));
         }
@@ -1035,7 +1035,7 @@ public sealed partial class LibraryWeb
         }
         store.Enqueue(m);
         pipeline.Wake();
-        var c = Classify.ByRules(m, cfg.Classes);
+        var c = Classify.ByRules(m, Classify.Into(m, cfg));
         return Http.Json(new JsonObject
         {
             ["id"] = m.Id, ["status"] = "queued", ["class_name"] = c?.ClassName, ["has_transcript"] = Py.Strip(m.Transcript).Length > 0,

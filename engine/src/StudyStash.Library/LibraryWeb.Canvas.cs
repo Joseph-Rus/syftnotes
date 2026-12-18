@@ -309,7 +309,7 @@ public sealed partial class LibraryWeb
         app.MapGet("/api/v2/canvas/notifications", (HttpContext ctx, long? after) => Api(ctx, () =>
         {
             var soonNow = Canvas.Clock();
-            CanvasNotifications.EnsureDueSoon(cfg.Home, Assignments.Upcoming(Assignments.Shown(cfg.Home), TimeZoneInfo.ConvertTime(soonNow, Canvas.Zone).DateTime, 1), soonNow, Canvas.Zone);
+            CanvasNotifications.EnsureDueSoon(cfg.Home, Assignments.Upcoming(ShownInUse(), TimeZoneInfo.ConvertTime(soonNow, Canvas.Zone).DateTime, 1), soonNow, Canvas.Zone);
             var (last, items) = CanvasNotifications.Since(cfg.Home, after ?? 0);
             return Http.Json(CanvasView.Notifications(last, items));
         }));
@@ -371,7 +371,7 @@ public sealed partial class LibraryWeb
         app.MapGet("/api/v2/canvas/agent-courses", (HttpContext ctx) => Api(ctx, () => Http.Json(Canvas.Courses())));
         app.MapGet("/api/v2/assignments", (HttpContext ctx, string? @class, int? days) => Api(ctx, () =>
         {
-            var all = Assignments.Shown(cfg.Home);
+            var all = @class is null ? ShownInUse() : Assignments.Shown(cfg.Home);
             var list = days is int d ? Assignments.Upcoming(all, DateTime.Now, d, @class) : all.Where(a => @class is null || a.ClassName == @class).ToList();
             return Http.Json(new JsonArray(list.Select(a => (JsonNode)AssignmentJson(a)).ToArray()));
         }));
@@ -637,7 +637,7 @@ public sealed partial class LibraryWeb
     {
         var c = Context(role, "due", ("/", cfg.PoolName));
         var s = Canvas.Settings;
-        var upcoming = Assignments.Upcoming(Assignments.Shown(cfg.Home), DateTime.Now, 30);
+        var upcoming = Assignments.Upcoming(ShownInUse(), DateTime.Now, 30);
         string state = s.NeedsLogin || s.Error.Length > 0 ? $"<div class=\"notice\"><div>{Ui.Esc(s.Error)}</div></div>" : "";
         string synced = DateTimeOffset.TryParse(s.LastSync, out var t) ? $"Synced from Canvas {Ui.Esc(t.LocalDateTime.ToString("ddd d MMM, h:mm tt", CultureInfo.InvariantCulture))}." : "Not synced yet.";
         string body = $"<h1>Due</h1><p class=\"sub\">{synced}</p>{state}"
@@ -812,6 +812,9 @@ public sealed partial class LibraryWeb
     JsonObject DueList() => CanvasView.Due(DueRows(), Canvas.Settings.LastDone, Canvas.Clock(), Canvas.Zone, Canvas.Crawl.AssignmentFolder);
 
     /// <summary>The rows of the Due list: every linked class's assignments and its planner to-dos, with the student's marks on them.</summary>
+    /// <summary>Every assignment the student hasn't hidden, of the classes in use.</summary>
+    List<Assignment> ShownInUse() => [.. Assignments.Shown(cfg.Home).Where(a => !cfg.IsArchived(a.ClassName))];
+
     List<Assignment> DueRows()
     {
         var all = Assignments.Marked(cfg.Home);
@@ -820,6 +823,7 @@ public sealed partial class LibraryWeb
         foreach (string cls in cfg.ClassNames().Where(Canvas.Settings.Courses.ContainsKey))
             if (CourseIndex.Load(cfg.Home, cls) is { } index)
                 all.AddRange(DueMarks.Apply(Assignments.Todos(cls, index.Todos, graded, Canvas.Zone), marks));
+        all.RemoveAll(a => cfg.IsArchived(a.ClassName)); // a class that's over has nothing due
         return all;
     }
 }

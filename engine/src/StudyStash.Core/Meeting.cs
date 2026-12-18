@@ -12,6 +12,8 @@ public sealed class Meeting(string id)
     public string Owner { get; set; } = "";
     public List<string> Attendees { get; set; } = [];
     public string Folder { get; set; } = "";
+    /// <summary>The folder the library has it in now, "" before it's filed (kept by the library, never sent over the wire).</summary>
+    public string FiledIn { get; set; } = "";
     public string NotesMarkdown { get; set; } = "";
     /// <summary>What the student typed themselves during the lecture (or brought with it from another app), as they
     /// typed it. The notes are written around it, each of its lines kept and marked as theirs.</summary>
@@ -44,7 +46,7 @@ public sealed class Meeting(string id)
     /// <summary>dataclasses.replace(m, notes_markdown=...): a copy with other notes.</summary>
     public Meeting WithNotes(string notesMarkdown) => new(Id)
     {
-        Title = Title, Date = Date, Owner = Owner, Attendees = Attendees, Folder = Folder,
+        Title = Title, Date = Date, Owner = Owner, Attendees = Attendees, Folder = Folder, FiledIn = FiledIn,
         NotesMarkdown = notesMarkdown, PrivateNotes = PrivateNotes, Transcript = Transcript, Raw = Raw, Attached = Attached,
         Photos = Photos, PhotoFiles = PhotoFiles,
     };

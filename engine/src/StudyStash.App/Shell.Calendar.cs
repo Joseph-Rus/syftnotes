@@ -12,7 +12,7 @@ public static partial class Shell
 {
     /// <summary>The class the event on now is for, when the student hasn't picked one and the library has it; "".</summary>
     static string CalendarClass() =>
-        chosenClass.Length == 0 && host.Settings.Role != AppRole.Library && host.EventNow() is { Class: { } c } && host.Classes().Any(x => x.Name == c) ? c : "";
+        chosenClass.Length == 0 && host.Settings.Role != AppRole.Library && host.EventNow() is { Class: { } c } && host.ClassesInUse().Any(x => x.Name == c) ? c : "";
 
     /// <summary>The line under Record while an event is on and nothing was picked by hand: "From your calendar: …".</summary>
     static string? CalendarHint() =>

@@ -97,15 +97,20 @@ public sealed class Review(string home)
     /// time: <paramref name="newCards"/>), for one class or all. <paramref name="limit"/> caps how many.</summary>
     public List<ReviewCard> Due(DateTimeOffset now, string? className = null, int limit = 100, int newCards = 20)
     {
-        var mine = All().Where(c => className is null || c.Class == className).ToList();
+        var mine = Of(className);
         var due = mine.Where(c => !c.IsNew && c.Due <= now).OrderBy(c => c.Due).ToList();
         var fresh = mine.Where(c => c.IsNew && c.Due <= now).OrderBy(c => c.Made).Take(newCards); // made together: in the order they were written
         return due.Concat(fresh).Take(limit).ToList();
     }
 
+    /// <summary>The classes whose cards only come up when that class is asked for: the archived ones.</summary>
+    public Func<string, bool> Resting { get; init; } = _ => false;
+
+    List<ReviewCard> Of(string? className) => All().Where(c => className is null ? !Resting(c.Class) : c.Class == className).ToList();
+
     public ReviewCounts Counts(DateTimeOffset now, string? className = null, int newCards = 20)
     {
-        var mine = All().Where(c => className is null || c.Class == className).ToList();
+        var mine = Of(className);
         var endOfDay = new DateTimeOffset(now.Date.AddDays(1), now.Offset);
         int news = Math.Min(newCards, mine.Count(c => c.IsNew && c.Due <= now));
         int due = mine.Count(c => !c.IsNew && c.Due <= now) + news;

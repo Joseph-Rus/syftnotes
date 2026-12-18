@@ -755,9 +755,14 @@ public sealed partial class Store : IDisposable
     {
         lock (gate)
         {
-            if (!string.IsNullOrEmpty(row.PayloadJson)) return Wire.MeetingFromJson(JsonNode.Parse(row.PayloadJson));
+            if (!string.IsNullOrEmpty(row.PayloadJson))
+            {
+                var sent = Wire.MeetingFromJson(JsonNode.Parse(row.PayloadJson));
+                sent.FiledIn = row.ClassName ?? "";
+                return sent;
+            }
             var raw = JsonNode.Parse(string.IsNullOrEmpty(row.RawJson) ? "{}" : row.RawJson) as JsonObject ?? new JsonObject();
-            var m = new Meeting(row.Id) { Raw = raw };
+            var m = new Meeting(row.Id) { Raw = raw, FiledIn = row.ClassName ?? "" };
             if (!string.IsNullOrEmpty(row.Title)) m.Title = row.Title;
             if (!string.IsNullOrEmpty(row.Date)) m.Date = row.Date;
             if (!string.IsNullOrEmpty(row.Owner)) m.Owner = row.Owner;

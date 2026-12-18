@@ -309,6 +309,11 @@ public sealed class RemoteLibrary(string serverUrl, Func<string> key, HttpClient
     public async Task<JsonObject?> ClassGroupAsync(string className, string group) =>
         await SendAsync(HttpMethod.Post, "/classes/group", new JsonObject { ["class"] = className, ["group"] = group }) as JsonObject;
 
+    /// <summary>Puts a class away in the archive, in its folder <paramref name="folder"/> ("Fall 2026", "" for none), or
+    /// (null) brings it back into use. Null from a library older than the archive.</summary>
+    public async Task<JsonObject?> ArchiveClassAsync(string className, string? folder) =>
+        await SendAsync(HttpMethod.Post, "/classes/archive", new JsonObject { ["class"] = className, ["folder"] = folder }) as JsonObject;
+
     public async Task<JsonObject?> ClaudeAsync(HttpMethod method, string path = "", JsonObject? body = null) =>
         await SendAsync(method, "/claude" + path, body) as JsonObject;
 

@@ -47,6 +47,8 @@ public sealed partial class LibraryReader(Config cfg, Store store)
                 // Its other names (one it had before a rename, say), so a laptop's lectures filed under an old name can follow it.
                 ["aliases"] = new JsonArray(c.Aliases.Select(a => (JsonNode?)a).ToArray()),
             });
+            // The archive's folder it was put away in ("Fall 2026", "" for none); not said while it's in use.
+            if (c.Archived is not null) classes[^1]!["archived"] = c.Archived;
             index++;
         }
         // Lectures filed under a class since removed from the config still show, after the rest.
@@ -104,12 +106,13 @@ public sealed partial class LibraryReader(Config cfg, Store store)
         // Why no notes were written from it, when the library knows: the app and the phone say so where the notes
         // would be. The words are for the phone, which can't work them out itself.
         string? why = WhyNoNotes(row, m);
+        string noun = Cfg.NounFor(row.ClassName);
         result["no_notes"] = why;
         result["no_notes_why"] = why switch
         {
             Summarize.NoNotesShort => result["seconds"] is JsonValue sec && sec.TryGetValue(out double ran) && Summarize.HeardNothing(ran, Py.Strip(m.Transcript).Length)
-                ? Summarize.NothingHeardWords("This lecture", ran) : Summarize.TooShortWords("This lecture"),
-            Summarize.NoNotesOff => Summarize.NotesOffWords("this lecture"),
+                ? Summarize.NothingHeardWords($"This {noun}", ran) : Summarize.TooShortWords($"This {noun}"),
+            Summarize.NoNotesOff => Summarize.NotesOffWords($"this {noun}"),
             _ => null,
         };
         return result;
@@ -273,13 +276,19 @@ public sealed partial class LibraryReader(Config cfg, Store store)
     /// </summary>
     public async Task<JsonObject> AskAsync(string question, string? lectureId = null, string? className = null,
         string? liveTranscript = null, string liveTitle = "This lecture", AskChatFn? chat = null, IReadOnlyList<AskTurn>? earlier = null,
-        string? agenda = null)
+        string? agenda = null, string? liveClass = null)
     {
         earlier ??= [];
+        // What it's about, by the folder it's in: an AI told "lecture" calls a work meeting one.
+        bool live = !string.IsNullOrWhiteSpace(liveTranscript);
+        string kind = live ? Cfg.NounFor(className ?? liveClass)
+            : lectureId is not null ? Cfg.NounFor(Store.Get(lectureId)?.ClassName)
+            : className is not null ? Cfg.NounFor(className)
+            : Cfg.ForSchool && Cfg.Classes.All(c => c.Group.Length == 0) ? "lecture" : "note";
+        if (live && kind != "lecture" && liveTitle.StartsWith("This lecture", StringComparison.Ordinal)) liveTitle = $"This {kind}" + liveTitle["This lecture".Length..];
         // What to look for: the question, and with a follow-up the one before it ("and the second one?" says nothing of what).
         string lookFor = earlier.Count > 0 ? question + "\n" + earlier[^1].Question : question;
         var picked = new List<(NoteRow? Note, Passage Passage)>();
-        bool live = !string.IsNullOrWhiteSpace(liveTranscript);
         var heard = live ? Passages.FromTranscript("live", liveTranscript!) : [];
         // The passages the previous answer drew on, first: what the conversation is about.
         if (earlier.Count > 0) picked.AddRange(DrawnOn(earlier[^1].Sources, lectureId, className, heard));
@@ -317,14 +326,21 @@ public sealed partial class LibraryReader(Config cfg, Store store)
         // No notes matched: with the date and the Due list to go on ("what's due Sunday?"), the AI is still asked.
         if (picked.Count == 0 && string.IsNullOrWhiteSpace(agenda)) return new JsonObject { ["answer"] = NoAnswer, ["sources"] = sources, ["remembered"] = 0 };
 
-        var prompt = new StringBuilder("""
-            You answer a student's question from their own lecture notes and transcripts, numbered below.
+        var prompt = new StringBuilder(kind == "lecture" ? "You answer a student's question from their own lecture notes and transcripts, numbered below.\n"
+            : "You answer someone's question from their own notes and transcripts, numbered below.\n" + kind switch
+            {
+                "meeting" => "This is a meeting, not a lecture: call it a meeting, never a lecture or a class, and don't call the people in it students or lecturers.\n",
+                "recording" => "This is a recording they haven't filed: call it what it plainly is from what's said (a meeting, a call, a talk), or a recording when that isn't plain. Call it a lecture only if it's plainly a class being taught.\n",
+                _ => "Each source says what it is (a lecture, a meeting or a recording): call it that.\n",
+            });
+        prompt.Append("""
             Use only these sources (and the student's dates and due work, when they're below). If they don't answer the question, say so in one sentence.
             Answer in one to three plain sentences, the way a classmate who took good notes would. Don't mention the sources by number in the answer.
             Write any formula in LaTeX between $ signs; in the JSON, write each backslash twice (\\frac). If the student asks you to draw or show something, or the answer is a short process, you may add one small Mermaid flowchart after the sentences, in a ```mermaid block (flowchart LR or TD, a few words per box).
             Return JSON: answer (the answer), sources (the numbers of the sources you used, most important first).
 
             """);
+        if (kind != "lecture") prompt.Replace("a classmate who took good notes", "someone who was there and took good notes").Replace("the student's", "their").Replace("the student asks", "they ask");
         if (quoting) prompt.Append(AskQuotes.Instructions).Append('\n');
         if (!string.IsNullOrWhiteSpace(agenda))
             prompt.Append("Also below, from the student's own Canvas and calendar, always up to date: today's date and what's due and coming up. ")
@@ -340,8 +356,9 @@ public sealed partial class LibraryReader(Config cfg, Store store)
         {
             var (note, p) = picked[i];
             bool file = attachedTo.ContainsKey(p);
-            string where = file ? note is null ? $"Attached to {attachedTo[p].ClassName}" : $"Attached to {Title(note)} ({note.ClassName}, {note.Date})"
-                : note is null ? liveTitle : $"{Title(note)} ({note.ClassName}, {note.Date})";
+            string Of(NoteRow n) => kind == "note" ? $"{Cfg.NounFor(n.ClassName)}, " : "";
+            string where = file ? note is null ? $"Attached to {attachedTo[p].ClassName}" : $"Attached to {Title(note)} ({Of(note)}{note.ClassName}, {note.Date})"
+                : note is null ? liveTitle : $"{Title(note)} ({Of(note)}{note.ClassName}, {note.Date})";
             string at = p.Start is double s ? $" at {TimedText.Clock(s)}" : p.Section.Length > 0 ? $", {p.Section}" : "";
             if (quoting && !file && p.Kind == Passage.NotesKind && note is not null) at += " (notes)";
             prompt.Append('[').Append(i + 1).Append("] ").Append(where).Append(at).Append(":\n").Append(p.Text).Append("\n\n");

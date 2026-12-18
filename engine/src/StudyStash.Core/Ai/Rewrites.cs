@@ -445,13 +445,14 @@ public sealed class Rewrites(Config cfg, Store store, AiJobs ai, Action<string>?
         var kinds = ai.KindsNow();
         var drawings = chat ? (kinds.HasFlag(RichKinds.Diagrams) ? Drawings.Flowcharts : Drawings.None) : AiJobs.NotesDrawings("claude", kinds);
         string brief = Summarize.Brief(m, drawings);
+        bool meeting = cfg.IsMeeting(m);
         if (Summarize.FromNotes(m))
         {
             // No transcript: what it came with is what the notes are written from.
             string prompt = Summarize.NotesPrompt(m, Py.Head(Py.Strip(m.NotesMarkdown), ChatNotes.OneMessage));
-            return new NotesBrief(cfg.ForSchool ? brief : Summarize.ForMeetings(brief), [cfg.ForSchool ? prompt : Summarize.ForMeetings(prompt)]);
+            return new NotesBrief(meeting ? Summarize.ForMeetings(brief) : brief, [meeting ? Summarize.ForMeetings(prompt) : prompt]);
         }
         if (Py.Strip(m.Transcript).Length == 0) throw new RewriteRefusedException(409, "this lecture has no transcript to write notes from.");
-        return new NotesBrief(cfg.ForSchool ? brief : Summarize.ForMeetings(brief), chat ? ChatNotes.Request(brief, m.Transcript, cfg.ForSchool) : []);
+        return new NotesBrief(meeting ? Summarize.ForMeetings(brief) : brief, chat ? ChatNotes.Request(brief, m.Transcript, forSchool: !meeting) : []);
     }
 }

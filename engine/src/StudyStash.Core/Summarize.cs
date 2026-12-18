@@ -82,9 +82,15 @@ public static partial class Summarize
         Bullets: what was left unanswered or needs following up.
         """.ReplaceLineEndings("\n");
 
-    /// <summary>A notes prompt made for meetings and talks rather than lectures (for a library not for school).</summary>
+    /// <summary>A notes prompt made for meetings and talks rather than lectures (<see cref="Config.IsMeeting"/>).</summary>
     public static string ForMeetings(string prompt) => prompt
         .Replace(Structure, MeetingStructure)
+        .Replace(AroundTyped, MeetingAroundTyped)
+        .Replace("with no preamble.\n\nLecture: ", "with no preamble.\n\nRecording: ")
+        .Replace("- Write in the language of the lecture.", "- Write in the language it was spoken in. It isn't a lecture: never call it one, or the people in it students.")
+        .Replace("every concept, definition, example, formula, and announcement, in order", "every decision, action item, reason, number, name and open question, in order")
+        .Replace("Merge them into one set of study notes", "Merge them into one set of notes")
+        .Replace("The student's own notes, typed during the lecture (", "Their own notes, typed while it was recorded (")
         .Replace("You are an expert note-taker for university lectures. Write study notes for this lecture", "You are an expert note-taker for meetings, talks and conversations. Write clear, useful notes for this recording")
         .Replace("You are an expert note-taker for university lectures.", "You are an expert note-taker for meetings, talks and conversations.")
         .Replace("Rewrite them as study notes.", "Rewrite them as clear, useful notes.")
@@ -110,6 +116,17 @@ public static partial class Summarize
         - Where the lecture covered something that matters and the student wrote nothing, add bullets of your own, and sections under headings of your own, in the order it was taught.
         - If the lecture has enough for them, end with "## Questions to review": three to five numbered questions.
         """.ReplaceLineEndings("\n");
+
+    /// <summary><see cref="AroundTyped"/> for a meeting: the same lines kept, round what was said and agreed.</summary>
+    public static readonly string MeetingAroundTyped = AroundTyped
+        .Replace("The student typed their own notes during the lecture, in Markdown. Write the study notes around them", "The person recording typed their own notes during the meeting, in Markdown. Write the notes around them")
+        .Replace("what the lecture covered and how it fits the course.", "what this was, who was in it when that's clear, and what came of it.")
+        .Replace("- If the lecture has enough for them, end with \"## Questions to review\": three to five numbered questions.",
+            "- End with \"## Decisions\" (bullets: each thing agreed) and \"## Action items\" (a checklist: \"- [ ] who: what, by when\", exactly as said; \"someone\" when no one was named). Leave out one with nothing for it.")
+        .Replace("what the lecture said about it", "what was said about it")
+        .Replace("Where the lecture covered something that matters and the student wrote nothing", "Where something that matters came up and they wrote nothing")
+        .Replace("in the order it was taught", "in the order it came up")
+        .Replace("the student's", "their").Replace("the student typed", "they typed");
 
     /// <summary>The marks round what the student typed, in the notes: Markdown's own "highlight".</summary>
     public const string Mark = "==";
@@ -923,9 +940,9 @@ public static partial class Summarize
         Drawings drawings = Drawings.Flowcharts, string also = "")
     {
         chat ??= (c, model, prompt, ctx) => OllamaGenerateAsync(c, model, prompt, ctx);
-        if (!cfg.ForSchool)
+        if (cfg.IsMeeting(m))
         {
-            // Not for school: notes for a meeting or a talk (decisions, action items), not study notes.
+            // Not a class's: notes for a meeting or a talk (decisions, action items), not study notes.
             var asked = chat;
             chat = (c, model, prompt, ctx) => asked(c, model, ForMeetings(prompt), ctx);
         }

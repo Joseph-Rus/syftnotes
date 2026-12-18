@@ -104,6 +104,42 @@ public static partial class Shell
         await LoadLibraryAsync();
     }
 
+    /// <summary>Puts a class away in the archive, in a folder of it ("Fall 2026"; "" for none), or (null) brings it back,
+    /// then shows the sidebar again. Nothing is moved on disk: its notes are still searched and asked about.</summary>
+    static async Task ArchiveAsync(string cls, string? folder)
+    {
+        if (host.Remote() is not { } lib) return;
+        try
+        {
+            if (await lib.ArchiveClassAsync(cls, folder) is null)
+            {
+                Toast("Couldn't archive it", "Your library runs an older Syft Notes. Update it, then try again.", null, null);
+                return;
+            }
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or LibraryRefusedException)
+        {
+            Toast(folder is null ? "Couldn't bring it back" : "Couldn't archive it", e.Message, null, null);
+            return;
+        }
+        await LoadCanvasAsync(); // its due work goes, or comes back, with it
+        await LoadLibraryAsync();
+    }
+
+    /// <summary>Where a class can be archived: this term and the one before, every folder the archive has, and a new one.</summary>
+    static List<FolderChoice> ArchiveChoices(string name)
+    {
+        string? now = host.ArchivedIn(name);
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var folders = new[] { Terms.Of(today), Terms.Before(today) }.Concat(host.Classes().Select(c => host.ArchivedIn(c.Name)).OfType<string>())
+            .Where(f => f.Length > 0 && f != now).Distinct().ToList();
+        return [.. folders.Select(f => Choice(f, f)), .. now is "" ? Array.Empty<FolderChoice>() : [Choice("No folder", "")],
+            new FolderChoice("New folder…", new CommunityToolkit.Mvvm.Input.RelayCommand(() => library.NamingFolder = new NewFolderAsk(name, archive: true)))];
+
+        FolderChoice Choice(string label, string folder) =>
+            new(label, new CommunityToolkit.Mvvm.Input.RelayCommand(() => Run(() => ArchiveAsync(name, folder), "Archive")));
+    }
+
     /// <summary>The groups every sidebar offers a folder, whether or not anything is in them yet.</summary>
     static readonly string[] StandardGroups = ["Clubs", "Work"];
 
@@ -114,7 +150,7 @@ public static partial class Shell
         var due = library.Classes.FirstOrDefault(c => c.IsDue);
         library.Classes.Clear();
         if (due is not null) library.Classes.Add(due);
-        var all = host.Classes().Select(c => (c.Name, c.Color, c.Lectures, Group: host.GroupOf(c.Name))).ToList();
+        var all = host.ClassesInUse().Select(c => (c.Name, c.Color, c.Lectures, Group: host.GroupOf(c.Name))).ToList();
         var groups = all.Select(c => c.Group).Where(g => g.Length > 0).Distinct().ToList();
         var offered = StandardGroups.Concat(groups).Distinct().ToList();
         foreach (var group in new[] { "" }.Concat(groups))
@@ -122,16 +158,36 @@ public static partial class Shell
             bool first = true;
             foreach (var (name, color, count, _) in all.Where(c => c.Group == group))
             {
-                var item = new ClassItem { Name = name, Dot = Skin.ClassDot(color), Count = count, Group = group, Section = first && group.Length > 0 ? group : "" };
+                var item = new ClassItem { Name = name, Dot = Skin.ClassDot(color), Count = count, Group = group, School = host.ForSchool, Section = first && group.Length > 0 ? group : "" };
                 item.MoveChoices = [.. new[] { "" }.Concat(offered).Where(g => g != group)
                     .Select(g => new FolderChoice(g.Length == 0 ? "Classes" : g, new CommunityToolkit.Mvvm.Input.RelayCommand(() => Run(() => MoveToFolderAsync(name, g), "MoveToFolder")))),
                     new FolderChoice("New group…", new CommunityToolkit.Mvvm.Input.RelayCommand(() => library.NamingFolder = new NewFolderAsk(name)))];
+                item.ArchiveChoices = ArchiveChoices(name);
                 library.Classes.Add(item);
                 first = false;
             }
         }
+        // The archive, under everything in use: its folders ("Fall 2026") in the order they were made, the ones in none last.
+        library.Archived.Clear();
+        var away = host.Classes().Select(c => (c.Name, c.Color, c.Lectures, In: host.ArchivedIn(c.Name))).Where(c => c.In is not null)
+            .GroupBy(c => c.In!).OrderBy(g => g.Key.Length == 0).ToList();
+        foreach (var folder in away)
+        {
+            bool first = true;
+            foreach (var (name, color, count, _) in folder)
+            {
+                library.Archived.Add(new ClassItem
+                {
+                    Name = name, Dot = Skin.ClassDot(color), Count = count, Group = host.GroupOf(name), School = host.ForSchool, Section = !first ? "" : folder.Key.Length > 0 ? folder.Key : away.Count > 1 ? "No folder" : "",
+                    ArchiveChoices = ArchiveChoices(name),
+                    Restore = new CommunityToolkit.Mvvm.Input.RelayCommand(() => Run(() => ArchiveAsync(name, null), "Archive")),
+                });
+                first = false;
+            }
+        }
+        library.ArchiveChanged();
         // A folder removed (in Settings, say) isn't left in mind.
-        bool Gone(string? name) => name is not null && library.Classes.All(c => c.Name != name);
+        bool Gone(string? name) => name is not null && library.Classes.Concat(library.Archived).All(c => c.Name != name);
         var was = pageState;
         pageState = was with
         {
@@ -255,7 +311,7 @@ public static partial class Shell
         if (cls.Length == 0 && writing && host.Lectures.Get(id) is { ClassName: { Length: > 0 } recordedIn } && recordedIn != Configs.Unsorted) cls = recordedIn;
         pageState = pageState with { Class = cls.Length > 0 ? cls : null };
         SelectInSidebar(pageState.Class);
-        string notes = S(l["notes"]), typed = S(l["typed"]), noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "");
+        string notes = S(l["notes"]), typed = S(l["typed"]), noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
         string stamp = string.Join("\u0001", S(l["title"]), cls, status, notes, typed, S(l["error"]), S(l["transcript"]).Length, S(l["updated"]), S(l["no_notes"]));
         // Read again and nothing changed: the page stays as it is (where it's scrolled to, what's typed in Ask).
         if (showing && library.Note!.Stamp == stamp)
@@ -425,7 +481,7 @@ public static partial class Shell
     /// down so far) and says where it is on its way.</summary>
     static void ShowLocalLecture(Lecture l, bool transcript)
     {
-        string cls = l.ClassName, noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "");
+        string cls = l.ClassName, noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
         string stamp = LocalStamp(l);
         bool showing = library.Overview is null && library.Assignment is null && library.CanvasClass is null && library.Note is { Live: false } on && on.Id == l.Id;
         if (showing && library.Note!.Stamp == stamp) return;

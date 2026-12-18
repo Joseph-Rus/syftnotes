@@ -137,9 +137,9 @@ public static class Nouns
     public const string Lecture = "lecture", Meeting = "meeting", Recording = "recording";
 
     /// <summary>The noun for a note in <paramref name="folder"/> (a class's name; "" or Unsorted for none), which sits
-    /// in the sidebar's <paramref name="group"/> ("" for Classes; "Clubs", "Work" or a group of the student's own).</summary>
-    public static string For(string? folder, string group) =>
-        string.IsNullOrEmpty(folder) || folder == Configs.Unsorted ? Recording : group.Length == 0 ? Lecture : Meeting;
+    /// in the sidebar's <paramref name="group"/> ("" for Classes; "Clubs", "Work" or a group of the student's own). A library that isn't for school has no classes: every folder holds meetings.</summary>
+    public static string For(string? folder, string group, bool school = true) =>
+        string.IsNullOrEmpty(folder) || folder == Configs.Unsorted ? Recording : school && group.Length == 0 ? Lecture : Meeting;
 
     /// <summary>"Lectures", "Meetings": a folder's section of them.</summary>
     public static string Section(string noun) => Capital(noun) + "s";

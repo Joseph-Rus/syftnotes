@@ -17,7 +17,7 @@ namespace StudyStash.Library;
 public sealed partial class LibraryWeb
 {
     Review? reviewCards;
-    Review ReviewCards => reviewCards ??= new Review(cfg.Home);
+    Review ReviewCards => reviewCards ??= new Review(cfg.Home) { Resting = cfg.IsArchived };
     DateTimeOffset Now() => options.Now?.Invoke() ?? DateTimeOffset.Now;
 
     /// <summary>Cards being written for a lecture right now, so a second press doesn't write them twice.</summary>
@@ -165,7 +165,7 @@ public sealed partial class LibraryWeb
     {
         // The exams coming up, and the prep made.
         app.MapGet("/api/v2/exam-prep", (HttpContext ctx) => Api(ctx, () =>
-            StudyJson(new ExamsNow(ExamPrep.Upcoming(ExamDates(), Now(), cfg.ClassNames().ToHashSet()), ExamPreps.Summaries()))));
+            StudyJson(new ExamsNow(ExamPrep.Upcoming(ExamDates(), Now(), cfg.InUse.Select(c => c.Name).ToHashSet()), ExamPreps.Summaries()))));
 
         app.MapGet("/api/v2/exam-prep/{id}", (HttpContext ctx, string id) => Api(ctx, () =>
             ExamPreps.Get(id) is { } prep ? StudyJson(prep) : Http.Detail(404, "no such exam prep")));

@@ -193,7 +193,7 @@ public static partial class Shell
     /// </summary>
     static void ShowPlannedPage(Lecture l)
     {
-        string id = l.Id, cls = l.ClassName, noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "");
+        string id = l.Id, cls = l.ClassName, noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
         if (library.Note is { Planned: true } shown && shown.Id == id && library.ShowNotePage) return;
         pageState = pageState with { Class = cls.Length > 0 ? cls : null };
         SelectInSidebar(pageState.Class);
@@ -279,7 +279,7 @@ public static partial class Shell
             return;
         }
         string id = l.Id;
-        string noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "");
+        string noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
         var note = new NoteModel
         {
             Id = id, ClassName = cls, Dot = DotFor(cls), Noun = noun, When = NoteWhen(l.StartedAt, null), Title = RecordingTitle(l),

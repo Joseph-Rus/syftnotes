@@ -191,28 +191,34 @@ function Classes({
         Record a lecture with Syft Notes on your computer, or import a voice memo with +.
       </Empty>
     );
+  const row = (c: ClassInfo) => (
+    <Row
+      key={c.name}
+      href={href({ name: 'class', class: c.name })}
+      lead={<Dot color={classColor(c.color)} size={12} />}
+      title={c.name}
+      subtitle={c.archived || c.code || undefined}
+      detail={c.lectures === 0 ? '' : `${c.lectures}`}
+      chevron
+    />
+  );
+  const inUse = overview.classes.filter((c) => c.archived == null);
+  const archived = overview.classes.filter((c) => c.archived != null);
   return (
-    <Section title="Classes">
-      {overview.classes.map((c) => (
-        <Row
-          key={c.name}
-          href={href({ name: 'class', class: c.name })}
-          lead={<Dot color={classColor(c.color)} size={12} />}
-          title={c.name}
-          subtitle={c.code || undefined}
-          detail={c.lectures === 0 ? '' : `${c.lectures}`}
-          chevron
-        />
-      ))}
-      {overview.unsorted > 0 ? (
-        <Row
-          href={href({ name: 'class', class: 'Unsorted' })}
-          lead={<Dot color="var(--fg3)" size={12} />}
-          title="Unsorted"
-          detail={`${overview.unsorted}`}
-          chevron
-        />
-      ) : null}
-    </Section>
+    <>
+      <Section title="Classes">
+        {inUse.map(row)}
+        {overview.unsorted > 0 ? (
+          <Row
+            href={href({ name: 'class', class: 'Unsorted' })}
+            lead={<Dot color="var(--fg3)" size={12} />}
+            title="Unsorted"
+            detail={`${overview.unsorted}`}
+            chevron
+          />
+        ) : null}
+      </Section>
+      {archived.length > 0 ? <Section title="Archive">{archived.map(row)}</Section> : null}
+    </>
   );
 }

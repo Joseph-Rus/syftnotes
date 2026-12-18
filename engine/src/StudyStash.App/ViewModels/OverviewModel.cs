@@ -541,6 +541,10 @@ public sealed partial class OverviewModel : ObservableObject
         public IReadOnlyList<(string Name, IBrush Dot, int Lectures)> Classes { get; init; } = [];
         /// <summary>The sidebar group a folder is in: "" for Classes, else "Clubs", "Work" or one of the student's own.</summary>
         public Func<string, string> GroupOf { get; init; } = _ => "";
+        /// <summary>The folders put away: their notes still count and show, but the filter doesn't list them.</summary>
+        public Func<string, bool> Archived { get; init; } = _ => false;
+        /// <summary>Whether the library is for school: its folders are classes, and hold lectures.</summary>
+        public bool ForSchool { get; init; } = true;
         /// <summary>Notes, newest first: every folder's for Home, the folder's own for its page.</summary>
         public IReadOnlyList<LectureFacts> Lectures { get; init; } = [];
         /// <summary>What's due (Canvas's Due list), or null without Canvas.</summary>
@@ -652,7 +656,7 @@ public sealed partial class OverviewModel : ObservableObject
         // Home says "Today" and "Yesterday"; a folder's own list, under "This week", says the day itself.
         Id = l.Id, Title = l.Title, When = l.Date is not { } d ? "" : showFolder ? Day(d, s.Now, s.Zone) : Date(d, s), Length = l.Seconds is { } sec ? Core.TimedText.Length(sec) : "",
         Summary = l.Status ?? (l.Writing ? s.NotesOff ? "Being filed" : "Writing notes…" : PlainMath.Inline(l.Summary)), Pending = l.Writing || l.Status is not null, Date = l.DateText,
-        Folder = l.Class == Core.Configs.Unsorted ? "" : l.Class, Dot = dot(l.Class), Noun = Nouns.For(l.Class, s.GroupOf(l.Class)), ShowFolder = showFolder,
+        Folder = l.Class == Core.Configs.Unsorted ? "" : l.Class, Dot = dot(l.Class), Noun = Nouns.For(l.Class, s.GroupOf(l.Class), s.ForSchool), ShowFolder = showFolder,
         Open = () => s.OpenLecture?.Invoke(l.Class, l.Id),
     };
 
@@ -838,7 +842,7 @@ public sealed partial class OverviewModel : ObservableObject
             var at = Local(e.Start, s);
             bool on = e.Start <= s.Now, soon = !on && e.Start - s.Now <= Soon;
             string day = on ? "Now" : soon ? Nouns.Capital(InMinutes(e.Start - s.Now)) : at.Date == today ? "Today" : "Tomorrow";
-            string folder = e.Class ?? "", noun = Nouns.For(folder, s.GroupOf(folder));
+            string folder = e.Class ?? "", noun = Nouns.For(folder, s.GroupOf(folder), s.ForSchool);
             string when = on ? "on now" : $"{(at.Date == today ? "today" : "tomorrow")} at {Words(at, "h:mm tt")}";
             string id = e.Id;
             m.UpNext.Add(new UpNext(id, Words(at, "h:mm tt"), day, soon || on, Named(e), folder, dot(folder), $"Record {Named(e)} as a {noun}, {when}",
@@ -850,7 +854,7 @@ public sealed partial class OverviewModel : ObservableObject
         m.Filters.Add(new NotesFilter(NotesFilter.All, "All notes", null, 0, !onlyUnsorted, null));
         m.Filters.Add(new NotesFilter(NotesFilter.Unsorted, "Unsorted", null, s.Unsorted, onlyUnsorted, null));
         if (s.Classes.Count > 0) m.Filters.Add(new NotesFilter(NotesFilter.Rule, "", null, 0, false, null));
-        foreach (var group in s.Classes.GroupBy(c => s.GroupOf(c.Name)).OrderBy(g => g.Key.Length > 0))
+        foreach (var group in s.Classes.Where(c => !s.Archived(c.Name)).GroupBy(c => s.GroupOf(c.Name)).OrderBy(g => g.Key.Length > 0))
         {
             m.Filters.Add(new NotesFilter(NotesFilter.Label, group.Key.Length == 0 ? "Classes" : group.Key, null, 0, false, null));
             foreach (var (name, brush, count) in group)
@@ -934,7 +938,7 @@ public sealed partial class OverviewModel : ObservableObject
     public static OverviewModel ForClass(ClassHomeFacts c, Sources s)
     {
         var dot = DotsOf(s);
-        string noun = Nouns.For(c.Name, c.Group), shown = ClassNames.Display(c.Name);
+        string noun = Nouns.For(c.Name, c.Group, s.ForSchool), shown = ClassNames.Display(c.Name);
         bool isClass = c.Group.Length == 0;
         // The lede: for a class its code (and that it's on Canvas) and when it meets; for a club or work, what its
         // meetings are and when. With no calendar to say when, how many there are.

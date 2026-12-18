@@ -43,7 +43,7 @@ public static partial class Shell
         }
         string named = FromFileModel.TitleFrom(file.Name);
         Avalonia.Controls.Window? shown = null;
-        var form = new FromFileModel(file, cls, [.. host.Classes().Select(c => (c.Name, c.Color))],
+        var form = new FromFileModel(file, cls, [.. host.ClassesInUse().Select(c => (c.Name, c.Color))],
             // A title left as the file's name lets the library name the lecture from what was said in it.
             async (lecture, ct) => await host.AddLectureFromFileAsync(lecture.Path, lecture.Class, lecture.Title == named ? null : lecture.Title, lecture.Day, ct),
             close: () => shown?.Close());
@@ -117,7 +117,7 @@ public static partial class Shell
             return;
         }
         Avalonia.Controls.Window? shown = null;
-        var form = new SharedLectureModel(lecture, cls, [.. host.Classes().Select(c => (c.Name, c.Color))], async (className, ct) =>
+        var form = new SharedLectureModel(lecture, cls, [.. host.ClassesInUse().Select(c => (c.Name, c.Color))], async (className, ct) =>
         {
             var added = await host.AddSharedLectureAsync(lecture, className, ct);
             if (added.Value is { } it)

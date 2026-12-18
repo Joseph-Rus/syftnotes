@@ -698,6 +698,7 @@ public static partial class Shell
             Run(() => ShowStudyAsync(), "ShowStudy");
         };
         library.OnMoveToFolder = MoveToFolderAsync;
+        library.OnArchive = ArchiveAsync;
         library.OnFolder = name =>
         {
             Remember();
@@ -732,7 +733,7 @@ public static partial class Shell
     // --- recording ----------------------------------------------------------------------------------------------------
 
     /// <summary>The class picked for Record, while the library still has it; otherwise "" (the library sorts it).</summary>
-    static string RecordClass() => chosenClass.Length > 0 && host.Classes().Any(c => c.Name == chosenClass) ? chosenClass : "";
+    static string RecordClass() => chosenClass.Length > 0 && host.ClassesInUse().Any(c => c.Name == chosenClass) ? chosenClass : "";
 
     static void TogglePause()
     {
@@ -806,7 +807,7 @@ public static partial class Shell
             panel.ClassesOpen = !panel.ClassesOpen;
             return;
         }
-        var menu = ClassPicker.Build([.. host.Classes().Select(c => (c.Name, c.Color))], chosenClass, name =>
+        var menu = ClassPicker.Build([.. host.ClassesInUse().Select(c => (c.Name, c.Color))], chosenClass, name =>
         {
             chosenClass = name;
             Program.Log($"[panel] class picked: {(name.Length == 0 ? "let the library sort it" : name)}");
@@ -929,7 +930,8 @@ public static partial class Shell
         var ask = asks.Create();
         // What's been said so far: the transcript as far as it has got, and the live words after it.
         ask.Live = host.LiveTranscript;
-        ask.LiveTitle = $"{(cls.Length > 0 ? cls : "This lecture")}, now";
+        string noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
+        ask.LiveTitle = $"{(cls.Length > 0 ? cls : $"This {noun}")}, now";
         // The scope's "This lecture" is this recording and nothing else in the library; its folder and All notes look
         // further, as they do under a note.
         ask.LectureId = liveId;
@@ -944,7 +946,7 @@ public static partial class Shell
         };
         // A recording in no folder has no folder to ask about.
         if (cls.Length == 0) ask.OnlyScopes("lecture", "all");
-        ask.NameScopes(Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : ""), cls.Length > 0 ? ClassNames.Display(cls) : null);
+        ask.NameScopes(noun, cls.Length > 0 ? ClassNames.Display(cls) : null);
         Run(() => ask.Load(), "ask.Load");
         return ask;
     }
