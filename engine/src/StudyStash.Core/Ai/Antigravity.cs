@@ -12,8 +12,8 @@ namespace StudyStash.Core.Ai;
 /// Syft Notes runs it with a home of its own (<see cref="Home"/>: agy keeps everything under <c>~/.gemini</c>, and reads
 /// its home from HOME, or USERPROFILE on Windows), so nothing of the student's own agy (their MCP servers, plugins,
 /// skills, hooks, rules, settings) ever runs inside Syft Notes' work, and Syft Notes never writes theirs. Its sign-in
-/// isn't kept in that home. agy 1.5.0 keeps one sign-in, shared with the student's own agy, in the computer's password
-/// store (the Keychain on a Mac, Credential Manager on Windows), so Syft Notes never clears it without telling the
+/// is kept in that home on a Mac, in a keychain of its own (<see cref="AgyKeychain"/>). On Windows agy 1.5.0 keeps one
+/// sign-in, shared with the student's own agy, in Credential Manager, so Syft Notes never clears it without telling the
 /// student.
 /// </para>
 /// <para>
@@ -77,7 +77,21 @@ public static class Antigravity
     public static Dictionary<string, string> HomeEnv(string home, bool windows) =>
         windows ? new() { ["HOME"] = home, ["USERPROFILE"] = home } : new() { ["HOME"] = home };
 
-    public static Dictionary<string, string> HomeEnv() => HomeEnv(Home(), OperatingSystem.IsWindows());
+    public static Dictionary<string, string> HomeEnv()
+    {
+        Ready(Home());
+        return HomeEnv(Home(), OperatingSystem.IsWindows());
+    }
+
+    /// <summary>What a home needs before agy runs in it: on a Mac, a keychain (<see cref="AgyKeychain"/>). The app and the
+    /// library set it as they start; tests that run no real agy leave it be.</summary>
+    public static Action<string> Ready { get; set; } = _ => { };
+
+    /// <summary><see cref="Ready"/> for this computer.</summary>
+    public static void ReadyHere(string home)
+    {
+        if (OperatingSystem.IsMacOS()) AgyKeychain.Ready(home);
+    }
 
     /// <summary>
     /// A folder in Syft Notes' own home for agy with stand-ins, that open nothing, for the programs agy opens the
@@ -124,6 +138,7 @@ public static class Antigravity
     public static (string Exe, IReadOnlyList<string> Args) InTerminal(string agy, bool windows)
     {
         string home = Home();
+        Ready(home);
         if (!windows) return ("/usr/bin/env", [$"HOME={home}", agy, "-p=/usage"]);
         static string Quoted(string s) => "'" + s.Replace("'", "''", StringComparison.Ordinal) + "'";
         return ("powershell.exe", ["-NoProfile", "-NoExit", "-Command",

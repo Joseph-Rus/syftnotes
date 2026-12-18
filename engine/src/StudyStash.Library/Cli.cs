@@ -100,6 +100,7 @@ public static class Cli
         string home = Path.GetFullPath(Option("--home") is string h ? Py.ExpandUser(h) : Configs.DefaultHome);
         // Gemini's agy runs in a home of this library's own, inside its own home (--home included).
         StudyStash.Core.Ai.Antigravity.Home = () => StudyStash.Core.Ai.Antigravity.For(home);
+        StudyStash.Core.Ai.Antigravity.Ready = StudyStash.Core.Ai.Antigravity.ReadyHere;
         static string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
 
         // Ctrl+C, or the service manager's SIGTERM: stop cleanly, as the Python engine's web server does, so a setup page

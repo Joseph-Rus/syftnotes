@@ -61,6 +61,7 @@ static class Program
         }
         // Gemini's agy (setup's sign-in, its check) runs in the same home of Syft Notes' own as the library's notes.
         StudyStash.Core.Ai.Antigravity.Home = () => StudyStash.Core.Ai.Antigravity.For(Home);
+        StudyStash.Core.Ai.Antigravity.Ready = StudyStash.Core.Ai.Antigravity.ReadyHere;
         Background = args.Contains("--background");
         // CI's self-test, once the app it ran has quit: does the library still answer the phone? (No window.)
         if (SelfTest.Dir is not null && Environment.GetEnvironmentVariable("STUDYSTASH_SELFTEST_AFTER_QUIT") == "1") return SelfTest.AfterQuit(Home);
