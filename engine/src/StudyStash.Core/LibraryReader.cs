@@ -248,6 +248,10 @@ public sealed partial class LibraryReader(Config cfg, Store store)
     /// <summary>(prompt, JSON schema) → the model's answer, as JSON text.</summary>
     public delegate Task<string> AskChatFn(string prompt, JsonObject schema);
 
+    /// <summary>A prompt's answer reads everything in the recording it's about. <paramref name="Room"/>: how many characters
+    /// of it the AI takes at once. <paramref name="Part"/> reads one part of a longer one (nothing of it is shown).</summary>
+    public sealed record WholeReading(int Room, AskChatFn Part);
+
     public const string NoAnswer = "I couldn't find that in your notes.";
 
     /// <summary>A passage Ask picked from a file the student attached.</summary>
@@ -276,7 +280,7 @@ public sealed partial class LibraryReader(Config cfg, Store store)
     /// </summary>
     public async Task<JsonObject> AskAsync(string question, string? lectureId = null, string? className = null,
         string? liveTranscript = null, string liveTitle = "This lecture", AskChatFn? chat = null, IReadOnlyList<AskTurn>? earlier = null,
-        string? agenda = null, string? liveClass = null)
+        string? agenda = null, string? liveClass = null, WholeReading? whole = null)
     {
         earlier ??= [];
         // What it's about, by the folder it's in: an AI told "lecture" calls a work meeting one.
@@ -319,10 +323,11 @@ public sealed partial class LibraryReader(Config cfg, Store store)
         })).ToList();
         foreach (var p in BestOf(pieces, lookFor, 4))
             Add(attachedTo[p].NoteId is { } id ? Store.Get(id) : null, p);
+        bool all = whole is not null && lectureId is not null && await ReadAllAsync(whole, question, live ? null : Store.Get(lectureId), heard, picked);
         var sources = new JsonArray();
         // A question about one lecture, answered from its written notes: the AI also says which of their words it used,
         // for the app to highlight in them.
-        bool quoting = lectureId is not null && !live && picked.Any(x => x.Note is not null && x.Passage.Kind == Passage.NotesKind);
+        bool quoting = whole is null && lectureId is not null && !live && picked.Any(x => x.Note is not null && x.Passage.Kind == Passage.NotesKind);
         // No notes matched: with the date and the Due list to go on ("what's due Sunday?"), the AI is still asked.
         if (picked.Count == 0 && string.IsNullOrWhiteSpace(agenda)) return new JsonObject { ["answer"] = NoAnswer, ["sources"] = sources, ["remembered"] = 0 };
 
@@ -341,6 +346,10 @@ public sealed partial class LibraryReader(Config cfg, Store store)
 
             """);
         if (kind != "lecture") prompt.Replace("a classmate who took good notes", "someone who was there and took good notes").Replace("the student's", "their").Replace("the student asks", "they ask");
+        if (whole is not null)
+            prompt.Replace(kind == "lecture" ? BriefAnswer : BriefAnswer.Replace("a classmate who took", "someone who was there and took"),
+                "Do all of what's asked, at the length it needs, in Markdown (short headings, bullets and checkboxes where they fit). "
+                + (all ? "The sources are the whole recording, in order: read every one, to the end. " : ""));
         if (quoting) prompt.Append(AskQuotes.Instructions).Append('\n');
         if (!string.IsNullOrWhiteSpace(agenda))
             prompt.Append("Also below, from the student's own Canvas and calendar, always up to date: today's date and what's due and coming up. ")
@@ -410,6 +419,52 @@ public sealed partial class LibraryReader(Config cfg, Store store)
         {
             ["answer"] = answer, ["sources"] = sources, ["quotes"] = new JsonArray([.. quotes.Select(q => (JsonNode)q)]), ["remembered"] = earlier.Count,
         };
+    }
+
+    const string BriefAnswer = "Answer in one to three plain sentences, the way a classmate who took good notes would. ";
+
+    /// <summary>Puts all of a recording in <paramref name="picked"/>, in place of the passages that best matched: what was
+    /// said, and its notes when there's room. One longer than the AI takes at once is read a part at a time first, each part
+    /// giving what the request needs of it with its moments. False, with nothing changed, when there's nothing to read.</summary>
+    async Task<bool> ReadAllAsync(WholeReading whole, string request, NoteRow? note, List<Passage> heard, List<(NoteRow? Note, Passage Passage)> picked)
+    {
+        static int Size(IEnumerable<Passage> passages) => passages.Sum(p => p.Text.Length + 60); // and its number, title and moment
+        var kept = note is null ? [] : Store.PassagesOf(note.Id);
+        var said = heard.Count > 0 ? heard : kept.Where(p => p.Kind == Passage.TranscriptKind).ToList();
+        var notes = kept.Where(p => p.Kind == Passage.NotesKind).ToList();
+        if (said.Count == 0 && notes.Count == 0) return false;
+        // Each source is headed by the recording's title: a long one counts.
+        int room = whole.Room - (note is null ? 0 : Title(note).Length * (said.Count + notes.Count));
+        var attached = picked.Where(x => x.Passage.Kind == AttachmentKind).ToList();
+        List<Passage> read;
+        if (said.Count == 0) read = notes;
+        else if (Size(said) + Size(notes) <= room) read = [.. notes, .. said];
+        else if (Size(said) <= room) read = said;
+        else
+        {
+            read = [];
+            var parts = new List<List<Passage>> { new() };
+            foreach (var p in said)
+            {
+                if (parts[^1].Count > 0 && Size(parts[^1]) + p.Text.Length + 60 > room) parts.Add([]);
+                parts[^1].Add(p);
+            }
+            for (int i = 0; i < parts.Count; i++)
+            {
+                string words = string.Join("\n", parts[i].Select(p => p.Start is double s ? $"[{TimedText.Clock(s)}] {p.Text}" : p.Text));
+                string reply = await whole.Part($"This is part {i + 1} of {parts.Count} of one recording's transcript. Someone asked for this, of the whole recording:\n\n{request}\n\n"
+                    + "Don't write it yet. From this part alone, write down everything it will need, as short bullets, each with its moment when there is one: who said or agreed to what, names, dates and numbers exactly as said. "
+                    + "Leave nothing out that it asks for; say \"Nothing in this part.\" when there's none.\nReturn JSON: answer (the bullets), sources (an empty list).\n\n"
+                    + $"Part {i + 1}:\n{words}", AnswerSchema);
+                string found = Py.Strip(Py.AsString(ParseAnswer(reply)?["answer"]) ?? "");
+                if (found.Length > 0) read.Add(new Passage(parts[i][0].NoteId, Passage.TranscriptKind, "", parts[i][0].Start, found));
+            }
+            if (read.Count == 0) return false;
+        }
+        picked.Clear();
+        picked.AddRange(read.Select(p => (note, p)));
+        picked.AddRange(attached);
+        return true;
     }
 
     /// <summary>The passages an earlier answer drew on, found again where the question looks now: one of this lecture's

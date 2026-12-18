@@ -75,6 +75,8 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
     /// <summary>How long <see cref="AskAsync"/> waits for the picked engine before falling back to Ollama: for the
     /// whole answer, or, when it's shown as it's written, for the engine to start writing it.</summary>
     public TimeSpan AskTimeout { get; init; } = TimeSpan.FromSeconds(90);
+    /// <summary>The same for a prompt (/action-items), which reads a whole recording first, a long one in parts.</summary>
+    public TimeSpan PromptTimeout { get; init; } = TimeSpan.FromMinutes(10);
 
     /// <summary>A model Ollama is pulling right now, for <see cref="AiOverview.Pulling"/>. Null once it's done.</summary>
     public PullInfo? Pulling { get; private set; }
@@ -185,12 +187,12 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
     /// <summary>Answering with a specific engine, not the one ai.json picks for a job — the "Answer with" menu's
     /// choice, and this class's own fallback to Ollama in <see cref="AskAsync"/>.</summary>
     async Task<string> AnswerWithAsync(string engine, string model, string prompt, CancellationToken ct, Action<string>? soFar = null,
-        string effort = "", bool fast = false, Action<string>? noted = null, IReadOnlyList<string>? images = null)
+        string effort = "", bool fast = false, Action<string>? noted = null, IReadOnlyList<string>? images = null, int context = 0)
     {
         var provider = Provider(engine);
         var result = await provider.CompleteAsync(new AiRequest(prompt, Scratch())
         {
-            Model = model, Effort = effort, Fast = fast, Timeout = TimeSpan.FromMinutes(15), Images = images ?? [],
+            Model = model, Effort = effort, Fast = fast, Timeout = TimeSpan.FromMinutes(15), Images = images ?? [], Context = context,
         }, ct, soFar);
         Proved(engine, result);
         if (!result.Ok) throw new InvalidOperationException(result.Text);
@@ -199,18 +201,18 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
     }
 
     async Task<string> JsonAnswerWithAsync(string engine, string model, string prompt, JsonObject schema, CancellationToken ct,
-        Action<string>? soFar = null, Action<string>? noted = null)
+        Action<string>? soFar = null, Action<string>? noted = null, int context = 0)
     {
         string text = await AnswerWithAsync(engine, model, prompt + "\n\nAnswer with only a JSON object that fits this JSON schema, and nothing else:\n"
-            + schema.ToJsonString(), ct, soFar, noted: noted);
+            + schema.ToJsonString(), ct, soFar, noted: noted, context: context);
         return FirstObject(text) ?? throw new InvalidDataException("the answer wasn't JSON");
     }
 
     /// <summary>Ask a question with one named engine, ignoring ai.json's own "ask" pick. <paramref name="soFar"/>,
     /// when given, hears the engine's reply as it's written (all of it so far, each time more arrives).</summary>
     public LibraryReader.AskChatFn AskWith(string engine, string model = "", CancellationToken ct = default, Action<string>? soFar = null,
-        Action<string>? noted = null) =>
-        (prompt, schema) => JsonAnswerWithAsync(engine, model, prompt, schema, ct, soFar, noted);
+        Action<string>? noted = null, int context = 0) =>
+        (prompt, schema) => JsonAnswerWithAsync(engine, model, prompt, schema, ct, soFar, noted, context);
 
     /// <summary>A JSON answer from the AI picked for <paramref name="job"/>, for work that returns a plan.</summary>
     public Task<string> PlanAsync(string job, string prompt, JsonObject schema) => JsonAnswerAsync(job, prompt, schema);
@@ -905,7 +907,11 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
             throw new InvalidOperationException("Asking needs an AI: choose one in Settings → Your AI.");
 
         // A recipe (/study-guide) is asked as the whole of its prompt; the chat keeps what was typed.
-        string question = Recipes.Expand(request.Question, Recipes.All(home));
+        // It does a whole job (every action item, not the likeliest few), so it reads all of the recording it's asked about.
+        var recipes = Recipes.All(home);
+        string question = Recipes.Expand(request.Question, recipes);
+        bool job = Recipes.Find(request.Question, recipes) is not null;
+        var waits = job ? PromptTimeout : AskTimeout;
         string shown = "", note = "";
         int remembered = 0;
         async Task<JsonObject> RunAsync(string who, CancellationTokenSource timer)
@@ -923,9 +929,17 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
                     answerSoFar(now);
                 }
             };
+            int context = 0;
+            LibraryReader.WholeReading? whole = null;
+            if (job)
+            {
+                if (who == "ollama") context = await Core.Summarize.ContextSizeAsync(cfg, model, Providers is null ? null : (_, _) => Task.FromResult<int?>(null));
+                int room = Core.Summarize.TranscriptBudget(context > 0 ? context : 200_000) - 4000 - question.Length - earlier.Sum(t => t.Question.Length + t.Answer.Length);
+                whole = new LibraryReader.WholeReading(Math.Max(4000, room), AskWith(who, model, timer.Token, context: context));
+            }
             var answer = await reader.AskAsync(question, request.Lecture, request.Class, request.Live,
-                request.LiveTitle is { Length: > 0 } t ? t : "This lecture", AskWith(who, model, timer.Token, written, said => note = said), earlier,
-                request.Agenda, request.Class ?? request.Place?.Class);
+                request.LiveTitle is { Length: > 0 } t ? t : "This lecture", AskWith(who, model, timer.Token, written, said => note = said, context), earlier,
+                request.Agenda, request.Class ?? request.Place?.Class, whole);
             Record(who, true, "");
             if (answer["remembered"] is JsonValue rv && rv.TryGetValue(out int n)) remembered = n;
             return answer;
@@ -940,7 +954,7 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
 
         JsonObject result;
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        cts.CancelAfter(AskTimeout);
+        cts.CancelAfter(waits);
         try
         {
             result = await RunAsync(engine, cts);
@@ -966,7 +980,7 @@ public sealed class AiJobs(string home, Func<string>? ollamaHost = null)
             fellBack = true;
             engine = "ollama";
             using var cts2 = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            cts2.CancelAfter(AskTimeout);
+            cts2.CancelAfter(waits);
             try
             {
                 result = await RunAsync(engine, cts2);

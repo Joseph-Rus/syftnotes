@@ -396,7 +396,7 @@ public sealed partial class LibraryWeb
         app.MapPost("/api/v2/ai/recipes", Http.Handle(ctx => ApiAsync(ctx, async () =>
         {
             var body = await Http.JsonBodyAsync(ctx.Request);
-            if (Recipes.Save(cfg.Home, Str(body, "name") ?? "", Str(body, "prompt") ?? "") is not { } saved)
+            if (Recipes.Save(cfg.Home, Str(body, "name") ?? "", Str(body, "prompt") ?? "", Str(body, "was")) is not { } saved)
                 return Http.Detail(400, "a recipe needs a name and what to ask");
             return AiJson(saved);
         })));

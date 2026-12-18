@@ -328,7 +328,7 @@ public interface IAiLibrary
     /// which then asks "/study-guide" as it's typed.</summary>
     Task<List<Recipe>> RecipesAsync() => Task.FromResult(new List<Recipe>());
     /// <summary>Keeps a recipe of the student's own; null from a library too old to.</summary>
-    Task<Recipe?> SaveRecipeAsync(string name, string prompt) => Task.FromResult<Recipe?>(null);
+    Task<Recipe?> SaveRecipeAsync(string name, string prompt, string? was = null) => Task.FromResult<Recipe?>(null);
     /// <summary>Deletes one of the student's own recipes: every recipe left, or null when it was gone already.</summary>
     Task<List<Recipe>?> DeleteRecipeAsync(string id) => Task.FromResult<List<Recipe>?>(null);
 }
@@ -595,8 +595,8 @@ public sealed class AiRemote(string serverUrl, Func<string> key, HttpClient? htt
 
     public async Task<List<Recipe>> RecipesAsync() => As<List<Recipe>>(await SendAsync(HttpMethod.Get, "/recipes")) ?? [];
 
-    public async Task<Recipe?> SaveRecipeAsync(string name, string prompt) =>
-        As<Recipe>(await SendAsync(HttpMethod.Post, "/recipes", new JsonObject { ["name"] = name, ["prompt"] = prompt }));
+    public async Task<Recipe?> SaveRecipeAsync(string name, string prompt, string? was = null) =>
+        As<Recipe>(await SendAsync(HttpMethod.Post, "/recipes", new JsonObject { ["name"] = name, ["prompt"] = prompt, ["was"] = was }));
 
     public async Task<List<Recipe>?> DeleteRecipeAsync(string id)
     {

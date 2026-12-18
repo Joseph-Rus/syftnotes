@@ -117,3 +117,60 @@ public class RecipesTests
         await Assert.ThrowsAsync<LibraryRefusedException>(() => lib.Remote.SaveRecipeAsync("", "x"));
     }
 }
+
+/// <summary>A prompt does a whole job, so it reads the whole recording: an action item said once, in words nothing like the
+/// prompt's, used to be left out with everything else that didn't match best.</summary>
+public class PromptsReadItAllTests
+{
+    static string Meeting(int lines, string buried) => string.Concat(Enumerable.Range(0, lines).Select(i =>
+        $"[{TimeSpan.FromSeconds(i * 20):hh\\:mm\\:ss}] " + (i == lines / 2 ? buried : $"And then topic number {i} went round the table for a good while with nobody in any hurry about it.") + "\n"));
+
+    const string Buried = "Priya will ring the venue before Thursday.";
+
+    [Fact]
+    public async Task A_prompt_is_given_everything_said_and_a_question_only_what_matches()
+    {
+        await using var lib = await StudyLibrary.StartAsync();
+        lib.Store.Save(new Meeting("w1") { Title = "Sync", Date = "2026-10-09", Transcript = Meeting(120, Buried) }, new Classification("BIO 110", 1, "folder"), "## Summary\nA sync.", "Claude");
+
+        await lib.AskAsync("/action-items", lecture: "w1");
+        string all = lib.Claude.Prompts[^1];
+        Assert.Contains(Buried, all);
+        Assert.Contains("topic number 0 ", all);
+        Assert.Contains("topic number 119 ", all);
+        Assert.Contains("at the length it needs", all);
+        Assert.DoesNotContain("one to three plain sentences", all);
+
+        await lib.AskAsync("What was topic number 3?", lecture: "w1");
+        Assert.DoesNotContain(Buried, lib.Claude.Prompts[^1]);
+        Assert.Contains("one to three plain sentences", lib.Claude.Prompts[^1]);
+    }
+
+    [Fact]
+    public async Task One_too_long_to_read_at_once_is_read_in_parts_to_the_end()
+    {
+        await using var lib = await StudyLibrary.StartAsync();
+        var reader = new LibraryReader(lib.Cfg, lib.Store);
+        var parts = new List<string>();
+        string final = "";
+        var reply = await reader.AskAsync("List the action items.", "live-1", liveTranscript: Meeting(300, Buried),
+            whole: new(6000, (p, _) => { parts.Add(p); return Task.FromResult(p.Contains(Buried) ? """{"answer":"- Priya rings the venue","sources":[]}""" : """{"answer":"Nothing in this part.","sources":[]}"""); }),
+            chat: (p, _) => { final = p; return Task.FromResult("""{"answer":"- [ ] Priya","sources":[1]}"""); });
+        Assert.True(parts.Count > 3);
+        Assert.All(parts, p => Assert.True(p.Length < 7500, $"{p.Length}"));
+        for (int i = 0; i < 300; i++) if (i != 150) Assert.Contains(parts, p => p.Contains($"topic number {i} "));
+        Assert.Contains("Priya rings the venue", final);
+        Assert.Equal("- [ ] Priya", reply["answer"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public void A_prompt_of_your_own_can_be_changed_and_keeps_its_place()
+    {
+        using var dir = new TempDir();
+        Recipes.Save(dir["home"], "First", "One.");
+        Recipes.Save(dir["home"], "Second", "Two.");
+        Recipes.Save(dir["home"], "Renamed", "One, better.", was: "first");
+        Assert.Equal(["renamed", "second"], Recipes.Own(dir["home"]).Select(r => r.Id));
+        Assert.Equal("One, better.", Recipes.Own(dir["home"])[0].Prompt);
+    }
+}
