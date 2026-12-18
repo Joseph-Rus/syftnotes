@@ -229,16 +229,18 @@ public abstract class AiProvider
         return found;
     }
 
-    public static string? Which(string name)
+    public static string? Which(string name) => AllOf(name).FirstOrDefault();
+
+    /// <summary>Every copy of a command on this computer, the one <see cref="Which"/> picks first.</summary>
+    public static IEnumerable<string> AllOf(string name)
     {
         string[] exts = OperatingSystem.IsWindows() ? [".exe", ".cmd", ".bat", ""] : [""];
         foreach (string dir in SearchPath().Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries))
             foreach (string ext in exts)
             {
                 string p = Path.Combine(dir, name + ext);
-                if (File.Exists(p)) return p;
+                if (File.Exists(p)) yield return p;
             }
-        return null;
     }
 
     /// <summary>Start a command and read its lines as they come, turning each into events. A command that fails
@@ -583,7 +585,24 @@ public class CodexProvider : AiProvider
     /// <c>--ignore-user-config</c> (turned away for the flag itself). Remembered for as long as the library runs.</summary>
     static readonly ConcurrentDictionary<string, bool> KeptConfig = new();
 
-    string CodexExe() => (Id == "codex" ? Exe() : null) ?? Which("codex") ?? "codex";
+    string CodexExe() => (Id == "codex" ? newer ?? Exe() : null) ?? Which("codex") ?? "codex";
+
+    /// <summary>The other copies of Codex here (the ChatGPT app carries its own, which it keeps up to date).</summary>
+    public Func<IEnumerable<string>> Copies { get; init; } = () => AllOf("codex");
+
+    /// <summary>A Codex too old for the model the student uses, and the copy that answered with it instead. Remembered
+    /// for as long as the library runs.</summary>
+    static readonly ConcurrentDictionary<string, string> Newer = new();
+    /// <summary>The copy this run uses in place of the one found first.</summary>
+    string? newer;
+
+    /// <summary>What an out-of-date Codex gets for a model made after it ("The 'gpt-…' model is not supported when using
+    /// Codex with a ChatGPT account", "requires a newer version of Codex").</summary>
+    static bool RefusedTheModel(string error) =>
+        error.Contains("model_not_found", StringComparison.Ordinal) || error.Contains("model is not supported when using Codex", StringComparison.Ordinal)
+        || error.Contains("requires a newer version of Codex", StringComparison.Ordinal);
+
+    public const string TooOld = "Codex on this computer can't use the model it's set to. Update Codex (or the ChatGPT app), then try again.";
 
     /// <summary>A plain answer (notes, Check, Ask: no tools, no files to change) on ChatGPT's own Codex.</summary>
     bool Plain(AiRequest req) => Id == "codex" && !req.Tools && !req.Write;
@@ -686,7 +705,39 @@ public class CodexProvider : AiProvider
         // Parse keeps the last message: each run gets its own copy.
         var fresh = (CodexProvider)MemberwiseClone();
         fresh.last = "";
-        return fresh.RunCoreAsync(req, stream, ct);
+        return Id == "codex" ? fresh.RunOnAnyCopyAsync(req, stream, ct) : fresh.RunCoreAsync(req, stream, ct);
+    }
+
+    /// <summary>A run whose Codex is too old for the student's model (turned away before it does anything) is asked again
+    /// with each other copy on this computer; the one that answers is used from then on. With none, it says what to do.</summary>
+    async IAsyncEnumerable<AiEvent> RunOnAnyCopyAsync(AiRequest req, bool stream, [EnumeratorCancellation] CancellationToken ct)
+    {
+        string first = CodexExe();
+        if (Newer.TryGetValue(first, out string? known) && File.Exists(known)) newer = known;
+        var untried = Copies().Where(c => c != CodexExe()).ToList();
+        while (true)
+        {
+            bool refused = false;
+            await foreach (var e in RunCoreAsync(req, stream, ct))
+            {
+                refused = e.Kind == "error" && RefusedTheModel(e.Text);
+                if (refused) break;
+                yield return e;
+            }
+            if (!refused)
+            {
+                if (newer is not null) Newer[first] = newer;
+                yield break;
+            }
+            if (ct.IsCancellationRequested) yield break;
+            if (untried.Count == 0)
+            {
+                yield return AiEvent.Error(TooOld);
+                yield break;
+            }
+            (newer, last) = (untried[0], "");
+            untried.RemoveAt(0);
+        }
     }
 
     /// <summary>A plain answer turned away without the student's config.toml, as signed out (their sign-in may be kept
