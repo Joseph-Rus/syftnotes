@@ -91,6 +91,13 @@ public sealed partial class AiEngineRow : ObservableObject
     public IAsyncRelayCommand ActCommand { get; internal set; } = null!;
     /// <summary>"Check it works", from the Options menu (ready/limited/failed rows).</summary>
     public IAsyncRelayCommand CheckCommand { get; internal set; } = null!;
+    /// <summary>Whether <paramref name="o"/> shows, and does, just what this row does.</summary>
+    public bool LooksLike(AiEngineRow o) =>
+        (Id, Name, Icon, About, State, StateWords, Good, Warn) == (o.Id, o.Name, o.Icon, o.About, o.State, o.StateWords, o.Good, o.Warn)
+        && (Muted, ActionWords, IsPrimary, NeedsOptions, SignIn, LinkWords, Model, Site) == (o.Muted, o.ActionWords, o.IsPrimary, o.NeedsOptions, o.SignIn, o.LinkWords, o.Model, o.Site)
+        && (First, Next, ClosesFirst, CanReopen, ReopenWords) == (o.First, o.Next, o.ClosesFirst, o.CanReopen, o.ReopenWords)
+        && Models.SequenceEqual(o.Models);
+
     /// <summary>A library on another computer: not-installed rows are in the "Add another AI" menu, and open the AI's site.</summary>
     public IRelayCommand AddCommand { get; internal set; } = null!;
 }
@@ -473,18 +480,27 @@ public sealed partial class AiEnginesModel : ObservableObject, IDisposable
             OlderLibrary = false;
             Offline = false;
             last = overview;
-            NotesChoices = [.. AiWords.InShownOrder(overview.Engines).Select(e => new EngineChoice(e.Id, AiWords.PlainName(e.Id, e.Name)))];
-            foreach (var c in NotesChoices) c.Pick = new RelayCommand(() => SelectedNotes = c.Id);
-            AskChoices = [.. AiWords.InShownOrder(overview.Engines).Select(e => new EngineChoice(e.Id, AiWords.PlainName(e.Id, e.Name)))];
-            foreach (var c in AskChoices) c.Pick = new RelayCommand(() => SelectedAsk = c.Id);
-            DiagramsChoices = [.. DiagramEngines.Picks.Select(id => new EngineChoice(id, AiWords.DiagramsChoiceName(id)))];
-            foreach (var c in DiagramsChoices) c.Pick = new RelayCommand(() => SelectedDiagrams = c.Id);
-            SpeedChoices = [.. AiSpeed.Choices.Select(id => new EngineChoice(id, AiWords.SpeedChoiceName(id)))];
-            foreach (var c in SpeedChoices) c.Pick = new RelayCommand(() => SelectedSpeed = c.Id);
-            OnPropertyChanged(nameof(NotesChoices));
-            OnPropertyChanged(nameof(AskChoices));
-            OnPropertyChanged(nameof(DiagramsChoices));
-            OnPropertyChanged(nameof(SpeedChoices));
+            // Only what changed is made (and drawn) again: a pick changes two cards' words, and making every menu, card and
+            // key box again for it kept the page from answering the next click.
+            var ais = AiWords.InShownOrder(overview.Engines).Select(e => (e.Id, Name: AiWords.PlainName(e.Id, e.Name))).ToList();
+            if (!NotesChoices.Select(c => (c.Id, c.Name)).SequenceEqual(ais))
+            {
+                NotesChoices = [.. ais.Select(a => new EngineChoice(a.Id, a.Name))];
+                foreach (var c in NotesChoices) c.Pick = new RelayCommand(() => SelectedNotes = c.Id);
+                AskChoices = [.. ais.Select(a => new EngineChoice(a.Id, a.Name))];
+                foreach (var c in AskChoices) c.Pick = new RelayCommand(() => SelectedAsk = c.Id);
+                OnPropertyChanged(nameof(NotesChoices));
+                OnPropertyChanged(nameof(AskChoices));
+            }
+            if (DiagramsChoices.Count == 0)
+            {
+                DiagramsChoices = [.. DiagramEngines.Picks.Select(id => new EngineChoice(id, AiWords.DiagramsChoiceName(id)))];
+                foreach (var c in DiagramsChoices) c.Pick = new RelayCommand(() => SelectedDiagrams = c.Id);
+                SpeedChoices = [.. AiSpeed.Choices.Select(id => new EngineChoice(id, AiWords.SpeedChoiceName(id)))];
+                foreach (var c in SpeedChoices) c.Pick = new RelayCommand(() => SelectedSpeed = c.Id);
+                OnPropertyChanged(nameof(DiagramsChoices));
+                OnPropertyChanged(nameof(SpeedChoices));
+            }
             SelectedNotes = overview.Notes;
             SelectedAsk = overview.Ask;
             DiagramsBy = overview.DiagramsBy;
@@ -515,22 +531,31 @@ public sealed partial class AiEnginesModel : ObservableObject, IDisposable
                      && AiStatusStore.StateOf(done) != AiEngineState.NotSignedIn)
                 Say = $"{AiWords.PlainName(done.Id, done.Name)} is signed in.";
 
-            Engines.Clear();
-            AddChoices.Clear();
+            List<AiEngineRow> rows = [], add = [];
             // Every AI, always, in the order a student meets them: Claude, ChatGPT, Gemini, then Ollama (advanced). One
             // not on this computer yet has Set up. (A library on another computer keeps those in its Add menu.)
             foreach (var e in AiWords.InShownOrder(overview.Engines))
             {
                 var row = BuildRow(e);
-                if (Here || e.Id == "ollama" || e.Installed) { row.First = Engines.Count == 0; Engines.Add(row); }
-                else AddChoices.Add(row);
+                if (Here || e.Id == "ollama" || e.Installed) { row.First = rows.Count == 0; rows.Add(row); }
+                else add.Add(row);
             }
+            Follow(Engines, rows);
+            Follow(AddChoices, add);
             OnPropertyChanged(nameof(HasAddChoices));
 
-            Keys.Clear();
-            foreach (var (id, name, where, url) in KeyPlaces)
-                if (overview.Engines.FirstOrDefault(e => e.Id == id) is { } e)
+            var keyed = KeyPlaces.Where(k => overview.Engines.Any(e => e.Id == k.Id)).ToList();
+            bool sameKeys = Keys.Select(k => k.Id).SequenceEqual(keyed.Select(k => k.Id));
+            if (!sameKeys) Keys.Clear();
+            foreach (var (id, name, where, url) in keyed)
+                if (overview.Engines.First(e => e.Id == id) is var e)
                 {
+                    // The same boxes as before: what's being pasted in one stays.
+                    if (sameKeys)
+                    {
+                        Keys.First(x => x.Id == id).Hint = e.KeyHint;
+                        continue;
+                    }
                     var k = new ApiKeyRow
                     {
                         Id = id, Name = name, Where = where, WhereUrl = url, Hint = e.KeyHint, First = Keys.Count == 0,
@@ -549,6 +574,17 @@ public sealed partial class AiEnginesModel : ObservableObject, IDisposable
         finally
         {
             loading = false;
+        }
+    }
+
+    /// <summary>Makes <paramref name="shown"/> the rows in <paramref name="now"/>, leaving each that would look the same as it is.</summary>
+    static void Follow(ObservableCollection<AiEngineRow> shown, List<AiEngineRow> now)
+    {
+        while (shown.Count > now.Count) shown.RemoveAt(shown.Count - 1);
+        for (int i = 0; i < now.Count; i++)
+        {
+            if (i == shown.Count) shown.Add(now[i]);
+            else if (!shown[i].LooksLike(now[i])) shown[i] = now[i];
         }
     }
 
