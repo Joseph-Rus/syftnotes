@@ -15,6 +15,12 @@ public partial class WinAiAskChat : UserControl
             m.CloseMenu = () => EngineChip.Flyout?.Hide();
             // A new chat's first question goes straight in.
             m.Started = () => ChatInput.Focus();
+            m.CloseRecipes = () => RecipesButton.Flyout?.Hide();
+            m.Refocus = () =>
+            {
+                ChatInput.Focus();
+                ChatInput.CaretIndex = ChatInput.Text?.Length ?? 0;
+            };
         };
     }
 

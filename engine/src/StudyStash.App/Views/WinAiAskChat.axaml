@@ -96,14 +96,44 @@
         <TextBlock Classes="ai-byline" Text="Show the chat" />
       </Button>
 
+      <!-- One press away, before anything's asked -->
+      <ItemsControl Name="QuickPrompts" ItemsSource="{Binding QuickRecipes}" IsVisible="{Binding ShowQuickRecipes}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:RecipeRow">
+            <Button Theme="{StaticResource Surface}" Padding="0" Command="{Binding Run}" AutomationProperties.Name="{Binding Name}" ToolTip.Tip="{Binding About}">
+              <Border Classes="ai-field-chip" Padding="10,0">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" MaxWidth="140" />
+              </Border>
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
       <Border Classes="ai-field">
-        <Grid ColumnDefinitions="*,6,Auto,6,Auto" VerticalAlignment="Center">
+        <Grid ColumnDefinitions="*,6,Auto,Auto,6,Auto" VerticalAlignment="Center">
           <TextBox Name="ChatInput" Classes="bare" Text="{Binding Question}" c:OneLinePaste.IsOn="True" PlaceholderText="{Binding Placeholder}" VerticalAlignment="Center">
             <TextBox.KeyBindings>
               <KeyBinding Gesture="Enter" Command="{Binding AskCommand}" />
+              <KeyBinding Gesture="Tab" Command="{Binding PickFirstRecipeCommand}" />
             </TextBox.KeyBindings>
           </TextBox>
-          <Button Name="EngineChip" Grid.Column="2" Classes="ai-chipbtn" VerticalAlignment="Center">
+          <Popup PlacementTarget="{Binding #ChatInput}" Placement="TopEdgeAlignedLeft" VerticalOffset="-14"
+                 IsOpen="{Binding ShowRecipeMatches}" IsLightDismissEnabled="False" OverlayInputPassThroughElement="{Binding #ChatInput}">
+            <v:AiRecipeMatches />
+          </Popup>
+          <Button Name="RecipesButton" Grid.Column="2" Classes="icon-btn sm" VerticalAlignment="Center" IsVisible="{Binding HasRecipes}"
+                  ToolTip.Tip="Prompts" AutomationProperties.Name="Prompts">
+            <c:Icon Glyph="bookmark" Size="16" />
+            <Button.Flyout>
+              <Flyout Placement="TopEdgeAlignedRight" VerticalOffset="-12" ShowMode="Standard" FlyoutPresenterClasses="bare">
+                <v:AiRecipesMenu />
+              </Flyout>
+            </Button.Flyout>
+          </Button>
+          <Button Name="EngineChip" Grid.Column="3" Classes="ai-chipbtn" VerticalAlignment="Center">
             <Border Classes="ai-field-chip">
               <StackPanel Orientation="Horizontal" Spacing="3">
                 <c:Icon Glyph="{Binding EngineIcon}" Size="13" />
@@ -123,7 +153,7 @@
               </Flyout>
             </Button.Flyout>
           </Button>
-          <Border Grid.Column="4" Classes="ai-field-send">
+          <Border Grid.Column="5" Classes="ai-field-send">
             <Panel>
               <Button AutomationProperties.Name="Send question" Classes="ai-send" Command="{Binding AskCommand}" IsVisible="{Binding !Busy}">
                 <c:Icon Glyph="arrow_upward" Size="18" />

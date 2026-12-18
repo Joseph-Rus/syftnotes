@@ -226,6 +226,7 @@ public sealed partial class AiAskModel : ObservableObject
         EngineChoice.Mark(ScopeChoices, Scope);
         OnPropertyChanged(nameof(ScopeName));
         OnPropertyChanged(nameof(Placeholder));
+        RecipesFollowPlace();
     }
 
     string ScopeWords(string scope) => scope switch
@@ -362,6 +363,7 @@ public sealed partial class AiAskModel : ObservableObject
     {
         ShowReading();
         OnPropertyChanged(nameof(HasLatest));
+        OnPropertyChanged(nameof(ShowQuickRecipes));
         OnPropertyChanged(nameof(PanelOpen));
         OnPropertyChanged(nameof(CanShowChat));
         OnPropertyChanged(nameof(CanStartOver));
@@ -397,6 +399,7 @@ public sealed partial class AiAskModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanSend));
         OnPropertyChanged(nameof(ShowKeys));
+        OnPropertyChanged(nameof(ShowQuickRecipes));
     }
 
     void EngineNamed()
@@ -411,6 +414,7 @@ public sealed partial class AiAskModel : ObservableObject
         EngineChoice.Mark(ScopeChoices, value);
         OnPropertyChanged(nameof(ScopeName));
         OnPropertyChanged(nameof(Placeholder));
+        RecipesFollowPlace();
     }
 
     [RelayCommand]
