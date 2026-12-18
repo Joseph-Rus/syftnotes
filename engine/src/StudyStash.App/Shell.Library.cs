@@ -255,7 +255,7 @@ public static partial class Shell
         if (cls.Length == 0 && writing && host.Lectures.Get(id) is { ClassName: { Length: > 0 } recordedIn } && recordedIn != Configs.Unsorted) cls = recordedIn;
         pageState = pageState with { Class = cls.Length > 0 ? cls : null };
         SelectInSidebar(pageState.Class);
-        string notes = S(l["notes"]), typed = S(l["typed"]), noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "");
+        string notes = S(l["notes"]), typed = S(l["typed"]), noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
         string stamp = string.Join("\u0001", S(l["title"]), cls, status, notes, typed, S(l["error"]), S(l["transcript"]).Length, S(l["updated"]), S(l["no_notes"]));
         // Read again and nothing changed: the page stays as it is (where it's scrolled to, what's typed in Ask).
         if (showing && library.Note!.Stamp == stamp)
@@ -425,7 +425,7 @@ public static partial class Shell
     /// down so far) and says where it is on its way.</summary>
     static void ShowLocalLecture(Lecture l, bool transcript)
     {
-        string cls = l.ClassName, noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "");
+        string cls = l.ClassName, noun = Nouns.For(cls, cls.Length > 0 ? host.GroupOf(cls) : "", host.ForSchool);
         string stamp = LocalStamp(l);
         bool showing = library.Overview is null && library.Assignment is null && library.CanvasClass is null && library.Note is { Live: false } on && on.Id == l.Id;
         if (showing && library.Note!.Stamp == stamp) return;

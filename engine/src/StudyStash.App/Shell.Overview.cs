@@ -567,6 +567,7 @@ public static partial class Shell
             Zone = ctx.Clock.Zone,
             Classes = [.. host.Classes().Select(c => (c.Name, (IBrush)Skin.ClassDot(c.Color), c.Lectures))],
             GroupOf = host.GroupOf,
+            ForSchool = host.ForSchool,
             Lectures = lectures,
             Due = due,
             Canvas = canvasClasses,
@@ -637,7 +638,7 @@ public static partial class Shell
             {
                 row.Folder = folder;
                 row.Dot = DotFor(folder);
-                row.Noun = Nouns.For(folder, unsorted ? "" : host.GroupOf(folder));
+                row.Noun = Nouns.For(folder, unsorted ? "" : host.GroupOf(folder), host.ForSchool);
             }
         }
         else if (library.Overview is { IsFolder: true } page && page.ClassName != folder) page.Remove(id);

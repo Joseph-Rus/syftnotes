@@ -63,6 +63,16 @@ public sealed class Config(string home, string poolDir)
     /// <summary>Whether <paramref name="name"/> is one of the student's classes: not Unsorted, and not a folder of
     /// their own (Clubs, Work), whose notes are meetings rather than lectures.</summary>
     public bool IsClass(string? name) => Classes.Any(c => c.Name == name && c.Group.Length == 0);
+
+    /// <summary>What a recording in <paramref name="folder"/> is called, as the app calls it: a lecture in a class, a
+    /// meeting in any other folder (every folder, when the library isn't for school), a recording in none.</summary>
+    public string NounFor(string? folder) =>
+        Classes.FirstOrDefault(c => c.Name == folder) is { } c ? ForSchool && c.Group.Length == 0 ? "lecture" : "meeting" : "recording";
+
+    /// <summary>Whether its notes are a meeting's (decisions, action items) rather than a lecture's: the library isn't for
+    /// school, or it's in a folder that isn't a class. One in no folder yet gets study notes, as the library's others do.</summary>
+    public bool IsMeeting(Meeting m) => !ForSchool
+        || NounFor(m.FiledIn.Length > 0 && m.FiledIn != Configs.Unsorted ? m.FiledIn : m.Folder) == "meeting";
 }
 
 /// <summary>The laptop you record on: which library its lectures go to. Lives in client.toml.</summary>

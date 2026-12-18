@@ -155,11 +155,12 @@ public sealed partial class LibraryWeb
     Chat? AskChatFor(JsonObject? body)
     {
         if (Str(body, "chat") is not { } id) return null;
-        AskPlace? place = body?["place"] is JsonObject p
-            ? new AskPlace(Str(p, "scope") ?? "home", Str(p, "lecture"), Str(p, "class"))
-            : null;
-        return id != "new" && LibraryChats.Get(id) is { Kind: Chats.AskKind } kept ? kept : LibraryChats.NewAsk(place);
+        return id != "new" && LibraryChats.Get(id) is { Kind: Chats.AskKind } kept ? kept : LibraryChats.NewAsk(AskPlaceIn(body));
     }
+
+    static AskPlace? AskPlaceIn(JsonObject? body) => body?["place"] is JsonObject p
+        ? new AskPlace(Str(p, "scope") ?? "home", Str(p, "lecture"), Str(p, "class"))
+        : null;
 
     /// <summary>A follow-up's conversation so far, as the app sends it; null when there's none, or none that can be
     /// read (the question is then asked on its own, as a library before this did).</summary>
@@ -355,7 +356,7 @@ public sealed partial class LibraryWeb
             {
                 Lecture = Str(body, "lecture"), Class = Str(body, "class"), Engine = Str(body, "engine"),
                 Live = Str(body, "live"), LiveTitle = Str(body, "live_title"), History = AskHistory(body?["history"]),
-                Agenda = AskAgenda(Str(body, "class")),
+                Agenda = AskAgenda(Str(body, "class")), Place = AskPlaceIn(body),
             };
             // A kept chat: the turns before this one come from it, and this one is kept in it. One turn at a time: a
             // question in a chat that's still answering one (asked on another device) waits its turn.

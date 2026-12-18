@@ -286,6 +286,7 @@ public class OverviewTests
         Assert.Equal(Nouns.Lecture, Nouns.For("CS 101", ""));
         Assert.Equal(Nouns.Meeting, Nouns.For("Chess club", "Clubs"));
         Assert.Equal(Nouns.Meeting, Nouns.For("Intellievent", "Work"));
+        Assert.Equal(Nouns.Meeting, Nouns.For("Intellievent", "", school: false));
         Assert.Equal(Nouns.Recording, Nouns.For("", ""));
         Assert.Equal(Nouns.Recording, Nouns.For("Unsorted", ""));
         Assert.Equal("Meetings", Nouns.Section(Nouns.Meeting));

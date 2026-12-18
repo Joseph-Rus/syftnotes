@@ -330,7 +330,7 @@ public sealed class Chats(string home, string library, AiJobs ai, History histor
             {focus}
             Answer like a classmate who took great notes: clear and direct, in plain prose, with short lists only where they help. Explain
             the idea, don't just quote. Say where an answer comes from (the lecture's title and date, or the file), and say plainly when
-            the library doesn't cover something. When quizzing or explaining, check understanding one step at a time.
+            the library doesn't cover something. A folder that isn't a class (a club, work) holds meetings: call those meetings, not lectures. When quizzing or explaining, check understanding one step at a time.
             {(edit
                 ? "You may create and change files in this folder when the user asks (a study guide, a cheat sheet, practice questions): put them in the class's folder with a clear name. Never change the lecture files or anything under Canvas/ except canvas-recipe.md; those are rewritten by Syft Notes. Don't run git. Say which files you wrote."
                 : "This conversation is read-only: don't create or change files. If the user asks for a file, say they can turn on edits.")}
