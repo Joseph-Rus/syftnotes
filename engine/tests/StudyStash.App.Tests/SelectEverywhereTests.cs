@@ -142,6 +142,38 @@ public class SelectEverywhereTests
         }
     }
 
+    /// <summary>A long transcript opens on its first lines and lays out the rest between frames (all at once, it held the
+    /// window still for a second); a moment far down it is there at once, and in the end every line is, in order.</summary>
+    [AvaloniaFact]
+    public void A_long_transcript_opens_at_once_and_fills_in_after()
+    {
+        NoteModel Long()
+        {
+            var note = new NoteModel { Id = "long", Title = "Long" };
+            for (int i = 0; i < 300; i++) note.Transcript.Add(new HeardLine { Time = $"{i}", Start = i, Text = $"Line {i}." });
+            return note;
+        }
+        var note = Long();
+        Assert.Empty(note.LinesShown);
+        note.TranscriptsCommand.Execute(null);
+        Assert.Equal(NoteModel.Batch, note.LinesShown.Count);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(note.Transcript, note.LinesShown);
+
+        var jumped = Long();
+        int at = -1;
+        jumped.Jumped += i => at = i;
+        jumped.ShowAt(200);
+        Assert.Equal(200, at);
+        Assert.True(jumped.LinesShown.Count > 200 && jumped.LinesShown[200].Here);
+        // Left before it was all laid out, it carries on where it was when it's opened again.
+        jumped.ShowTranscript = false;
+        Dispatcher.UIThread.RunJobs();
+        jumped.ShowTranscript = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(jumped.Transcript, jumped.LinesShown);
+    }
+
     [AvaloniaTheory]
     [InlineData(SkinKind.Mac)]
     [InlineData(SkinKind.Win)]

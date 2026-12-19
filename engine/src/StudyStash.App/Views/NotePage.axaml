@@ -556,7 +556,7 @@
           <StackPanel Name="TranscriptBody" IsVisible="{Binding ShowTranscript}" MaxWidth="704" HorizontalAlignment="Left" Margin="0,18,0,0"
                       c:TextSelection.Area="True">
             <TextBlock Name="NoTranscript" IsVisible="{Binding NoTranscript}" Text="{Binding NoTranscriptText}" FontSize="14.5" LineHeight="22" Foreground="{DynamicResource InkMuted}" TextWrapping="Wrap" />
-            <ItemsControl Name="TranscriptLines" ItemsSource="{Binding Lines}">
+            <ItemsControl Name="TranscriptLines" ItemsSource="{Binding LinesShown}">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
