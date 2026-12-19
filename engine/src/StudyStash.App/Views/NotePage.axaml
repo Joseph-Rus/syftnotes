@@ -393,7 +393,7 @@
               <c:PageText Name="NotRewritten" IsVisible="{Binding WasNotRewritten}" Text="{Binding NotRewritten}" FontSize="14.5" LineHeight="22" Foreground="{DynamicResource InkMuted}" TextWrapping="Wrap" />
               <!-- Notes from an AI Syft Notes doesn't run: over a lecture with none, that the Claude app (or any free
                    chat) can write them, with Copy for your AI and Paste notes; a long lecture's copy a part at a time;
-                   and the box a chat's notes are pasted into (from here, or the notes' ⋯ menu). -->
+                   and the box a chat's notes are pasted into (from here, or the notes' Rewrite menu). -->
               <StackPanel Name="FreeAi" Spacing="12" DataContext="{Binding $parent[UserControl].((vm:LibraryModel)DataContext).FreeAi}" x:DataType="vm:FreeAiModel"
                           IsVisible="{Binding $parent[UserControl].((vm:LibraryModel)DataContext).FreeAi, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <!-- No AI writes notes yet: which, asked once, here. Continue with Google (Gemini, free with a personal

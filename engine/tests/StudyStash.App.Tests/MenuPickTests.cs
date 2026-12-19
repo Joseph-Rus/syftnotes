@@ -173,8 +173,12 @@ public class MenuPickTests
         try
         {
             var button = view.FindControl<Button>("RewriteButton")!;
+            Assert.Contains(button.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == "Rewrite");
             var menu = OpenFlyout(button);
             Assert.True(m.MenuOpen);
+            // In the notes' own window: on a Mac the notes once dimmed with no menu to be seen over them.
+            Assert.True(((PopupFlyoutBase)button.Flyout!).Popup.IsUsingOverlayLayer);
+            Assert.Same(w, TopLevel.GetTopLevel(menu));
             var claude = menu.GetVisualDescendants().OfType<Button>().First(b => b.DataContext is EngineMenuItem { Id: "claude" });
             Click(claude);
             Assert.Contains($"rewrite-start:{Lecture}:claude", lib.Calls);

@@ -380,7 +380,7 @@ public static partial class Shell
     /// <summary>
     /// Notes from an AI Syft Notes doesn't run, for a lecture's page (<see cref="FreeAiModel"/>): over one with no notes
     /// (<paramref name="offer"/>: none written, nothing writing them, a transcript to write them from), that the Claude
-    /// app or any free chat can write them; Copy for your AI and Paste notes, there and in the notes' ⋯ menu. The same
+    /// app or any free chat can write them; Copy for your AI and Paste notes, there and in the notes' Rewrite menu. The same
     /// lecture read again keeps its model, so what's pasted and not saved stays.
     /// </summary>
     static void ShowFreeAi(NoteModel note, bool has, bool offer, bool choose = false, string? limitedBy = null, string limitedUntil = "", bool failed = false)
@@ -571,7 +571,7 @@ public static partial class Shell
                 fresh = true;
                 var made = notes = new AiNotesModel(ai)
                 {
-                    // The notes' ⋯ menu: a free chat can write them again, and what it wrote can be pasted in their place.
+                    // The notes' Rewrite menu: a free chat can write them again, and what it wrote can be pasted in their place.
                     OnCopyForAi = () => library.FreeAi?.CopyForAiCommand.Execute(null),
                     OnPasteNotes = () => library.FreeAi?.Paste(),
                 };

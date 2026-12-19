@@ -350,6 +350,8 @@ public static class Skin
         r["SideShadow"] = None;
         r["CtlShadow"] = None;
         r["GlassShadow"] = Shadows([drop, ring]);
+        // A menu drawn in the window: its hairline is inside its edge, where nothing cuts it off.
+        r["MenuEdge"] = Shadows([new BoxShadow { Spread = 1, Color = p.Line, IsInset = true }]);
         r["SideGlassShadow"] = None;
         r["CtlGlassShadow"] = Shadows([ring]);
         r["RaisedShadow"] = Shadows([ring]);
@@ -458,7 +460,7 @@ public static class Skin
     static readonly string[] MacShadows =
     [
         "Edge", "EdgeSoft", "EdgeTint", "GShadow", "SideShadow", "CtlShadow", "GlassShadow", "SideGlassShadow", "CtlGlassShadow",
-        "RaisedShadow", "SegShadow", "WindowShadow", "PopupShadow", "PillShadow",
+        "RaisedShadow", "SegShadow", "WindowShadow", "PopupShadow", "PillShadow", "MenuEdge",
     ];
     static readonly string[] WinBrushes =
     [
