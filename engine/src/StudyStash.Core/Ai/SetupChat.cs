@@ -429,7 +429,10 @@ public static partial class SetupChat
         psi.Environment["ENABLE_CLAUDEAI_MCP_SERVERS"] = "false";
         if (t.McpUrl.Length > 0 && !gemini) psi.Environment[TokenVar] = t.Token;
         if (agyHome is not null)
+        {
+            Antigravity.Ready(agyHome);
             foreach (var (k, v) in Antigravity.HomeEnv(agyHome, t.Windows)) psi.Environment[k] = v;
+        }
 
         Process? p;
         string? startError = null;

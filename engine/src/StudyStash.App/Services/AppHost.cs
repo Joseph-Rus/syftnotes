@@ -247,6 +247,7 @@ public sealed partial class AppHost : IDisposable, IProblemSource
 
     // IProblemSource: Problems.For reads AppHost through these, so a test can hand it a fake instead.
     AppRole IProblemSource.Role => Settings.Role;
+    string? IProblemSource.AiSignedOut => Overview?["signed_out"] is JsonValue v && v.TryGetValue(out string? ai) ? ai : null;
     LibraryServiceState? IProblemSource.LocalLibraryState => LocalLibrary?.State;
     string? IProblemSource.LocalLibraryFailure => LocalLibrary?.Failure;
 

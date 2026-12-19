@@ -286,7 +286,7 @@ public static partial class AiWords
     };
 
     /// <summary>The ask field while a lecture records: there's no lecture yet, only what's been heard.</summary>
-    public const string AskLive = "Ask about what's been said so far";
+    public const string AskLive = "Ask about it so far";
 
     /// <summary>While waiting: "Asking Claude Code…".</summary>
     public static string Thinking(string engineName) => $"Asking {engineName}…";

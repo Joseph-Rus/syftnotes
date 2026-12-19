@@ -184,8 +184,8 @@ public static class NoticeWords
     static string Plain(string version) => string.Join('.', Updates.ParseVersion(version));
 
     /// <summary>The problems worth a notification when they start (not just a line in the dropdown): each stops
-    /// lectures being written down or filed until the student does something. A library out of reach isn't one: the
+    /// lectures being written down, filed or given their notes until the student does something. A library out of reach isn't one: the
     /// lectures wait on this computer by themselves, and that's normal away from home.</summary>
     public static bool WorthNotifying(ProblemKind kind) =>
-        kind is ProblemKind.WhisperFailed or ProblemKind.DownloadFailed or ProblemKind.LibraryStopped or ProblemKind.WrongPassword;
+        kind is ProblemKind.WhisperFailed or ProblemKind.DownloadFailed or ProblemKind.LibraryStopped or ProblemKind.WrongPassword or ProblemKind.AiSignedOut;
 }

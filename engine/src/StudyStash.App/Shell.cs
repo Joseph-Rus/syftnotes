@@ -862,6 +862,9 @@ public static partial class Shell
             case ProblemKind.WrongPassword or ProblemKind.NotSetUp:
                 ShowSettings("Connection");
                 break;
+            case ProblemKind.AiSignedOut:
+                ShowSettings("AI");
+                break;
         }
     }
 

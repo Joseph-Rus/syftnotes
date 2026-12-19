@@ -66,6 +66,8 @@ public sealed partial class LibraryWeb
             EmptyOldTrash();
             var overview = Reader.Overview();
             overview["laptops"] = Laptops.Json();
+            // The AI that needs signing in again, for the app to say so by itself; not said while they all work.
+            if (cfg.OllamaEnabled && options.Ai?.SignedOutNow() is { } signedOut) overview["signed_out"] = signedOut;
             // Deleted for good: a laptop drops its own recording of these.
             overview["gone"] = new JsonArray([.. store.Gone().Select(id => (JsonNode)id)]);
             return Http.Json(overview);

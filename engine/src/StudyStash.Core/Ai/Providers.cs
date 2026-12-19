@@ -33,6 +33,9 @@ public sealed record AiRequest(string Prompt, string Cwd)
     /// <summary>Carries on a conversation this provider started (its own id for it).</summary>
     public string Session { get; init; } = "";
     public TimeSpan Timeout { get; init; } = TimeSpan.FromMinutes(25);
+    /// <summary>How many tokens a local model is to read at once; 0 for Ollama's own default, which drops the start of
+    /// anything longer without a word. The others read all they're sent.</summary>
+    public int Context { get; init; }
 }
 
 /// <summary>What an AI did: <c>session</c> (its conversation id), <c>text</c> (more of the answer), <c>tool</c> (it
@@ -980,6 +983,7 @@ public sealed class OllamaProvider(Func<string> host) : CodexProvider
         {
             ["model"] = model, ["messages"] = messages, ["stream"] = true, ["think"] = false, ["keep_alive"] = KeepLoaded,
         };
+        if (req.Context > 0) body["options"] = new JsonObject { ["num_ctx"] = req.Context };
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(req.Timeout);
         using var msg = new HttpRequestMessage(HttpMethod.Post, host().TrimEnd('/') + "/api/chat")

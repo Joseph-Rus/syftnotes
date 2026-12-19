@@ -304,7 +304,7 @@ public class OverviewTests
         ask.Scope = "all";
         Assert.Equal(("Ask anything about your notes", "All notes"), (ask.Placeholder, ask.ScopeName));
         ask.Live = () => "what's been said";
-        Assert.Equal("Ask about what's been said so far", ask.Placeholder);
+        Assert.Equal(AiWords.AskLive, ask.Placeholder);
         // Deleting asks by the same name.
         Assert.Equal("Delete this meeting?", new LectureDeletion("k", "Officers", "Chess club", Nouns.Meeting).Ask);
     }
@@ -854,7 +854,7 @@ public class OverviewTests
             m.Note.TranscriptsCommand.Execute(null);
             Dispatcher.UIThread.RunJobs();
             Assert.Contains("And those weights are applied to the value vectors.", Words(page));
-            Assert.Equal("Ask about what's been said so far", page.GetVisualDescendants().OfType<TextBox>().First(t => t.Name == "AskInput").PlaceholderText);
+            Assert.Equal(AiWords.AskLive, page.GetVisualDescendants().OfType<TextBox>().First(t => t.Name == "AskInput").PlaceholderText);
             // The sidebar says something is recording, one click from this page.
             Assert.True(Named<Button>(view, "RecordingNow").IsEffectivelyVisible);
         }

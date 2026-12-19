@@ -66,7 +66,7 @@
       </Popup>
       <!-- The questions kept to ask again -->
       <Button Name="RecipesButton" Grid.Column="4" Classes="icon-btn" VerticalAlignment="Center" IsVisible="{Binding HasRecipes}"
-              ToolTip.Tip="Recipes" AutomationProperties.Name="Recipes">
+              ToolTip.Tip="Prompts" AutomationProperties.Name="Prompts">
         <c:Icon Glyph="bookmark" Size="18" />
         <Button.Flyout>
           <Flyout Placement="TopEdgeAlignedRight" VerticalOffset="-12" ShowMode="Standard" FlyoutPresenterClasses="bare">

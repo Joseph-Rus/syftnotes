@@ -11,13 +11,16 @@ is asked as the recipe's whole prompt. The library expands it in `AiJobs.AskAsyn
 it, so the phone, the web app and the quick panel get recipes without knowing about them, and the chat
 keeps what was typed. Anything typed after the slash word goes with it as the student's own words.
 
-Syft Notes has eight of its own (`Recipes.BuiltIns`). A student's own are kept in `recipes.json` in the
+The app calls them **Prompts**. One asked about a single recording is given all of it, not the passages that
+match best as a question is (`LibraryReader.WholeReading`); one longer than the AI reads at once is read in parts first.
+
+Syft Notes has fourteen of its own (`Recipes.BuiltIns`): seven for lectures, five for meetings (`For`) and two for either. A student's own are kept in `recipes.json` in the
 library's home, and one with the same name as a built-in is used in its place.
 
 | | |
 |---|---|
 | `GET /api/v2/ai/recipes` | every recipe, the student's own first |
-| `POST /api/v2/ai/recipes` `{name, prompt}` | keeps one (its id is its name, lower case, with dashes) |
+| `POST /api/v2/ai/recipes` `{name, prompt, was}` | keeps one (its id is its name, lower case, with dashes); `was` is the id of the one it changes |
 | `DELETE /api/v2/ai/recipes/{id}` | deletes one of the student's own; a built-in can't be |
 
 ## The exam flags

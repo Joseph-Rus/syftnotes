@@ -44,7 +44,7 @@ public class AttachedNotesTests
             prompt = p;
             return Task.FromResult("ok");
         }, (_, _) => Task.FromResult<int?>(32768));
-        Assert.Equal(Summarize.WholePrompt(m, Lines(40).Trim()), prompt);
+        Assert.Equal(Summarize.ForEither(Summarize.WholePrompt(m, Lines(40).Trim())), prompt);
         Assert.DoesNotContain("The student attached", prompt);
         // An attachment with no words is the same as none.
         m.Attached = [new AttachedText("a", Attachments.Slides, "blank.pdf", "  ")];

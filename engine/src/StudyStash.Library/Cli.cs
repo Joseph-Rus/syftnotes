@@ -100,6 +100,7 @@ public static class Cli
         string home = Path.GetFullPath(Option("--home") is string h ? Py.ExpandUser(h) : Configs.DefaultHome);
         // Gemini's agy runs in a home of this library's own, inside its own home (--home included).
         StudyStash.Core.Ai.Antigravity.Home = () => StudyStash.Core.Ai.Antigravity.For(home);
+        StudyStash.Core.Ai.Antigravity.Ready = StudyStash.Core.Ai.Antigravity.ReadyHere;
         static string? Env(string name) => Environment.GetEnvironmentVariable(name) is { Length: > 0 } v ? v : null;
 
         // Ctrl+C, or the service manager's SIGTERM: stop cleanly, as the Python engine's web server does, so a setup page
@@ -250,6 +251,7 @@ public static class Cli
             foreach (var (id, until) in ai.LimitsNow()) WhenLimitEnds(id, until);
             var working = pipeline.Start(stop.Token);
             var designing = diagrams.Start(stop.Token);
+            var signedIn = KeepSignInsChecked(ai, () => cfg.OllamaEnabled, stop.Token);
             Task updating = Task.CompletedTask;
             var builder = WebApplication.CreateSlimBuilder();
             builder.Logging.ClearProviders();
@@ -310,8 +312,32 @@ public static class Cli
             phone.Stop();
             await app.StopAsync(CancellationToken.None);
             await claude.StopAsync(CancellationToken.None);
-            await Task.WhenAll(working, designing, updating, indexing);
+            await Task.WhenAll(working, designing, updating, indexing, signedIn);
             return 0;
+        }
+
+        // The AIs' sign-ins, looked at now and then so the student hears one ran out before a lecture goes without notes:
+        // every half hour, or every ten minutes while one is out, to notice it's back.
+        static async Task KeepSignInsChecked(AiJobs ai, Func<bool> on, CancellationToken stop)
+        {
+            var wait = TimeSpan.FromMinutes(1); // the library starts first
+            while (true)
+            {
+                try
+                {
+                    await Task.Delay(wait, stop);
+                    if (on()) await ai.CheckSignInsAsync(stop);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+                catch (Exception e)
+                {
+                    Console.WriteLine($"[ai] couldn't check the sign-ins: {e.Message}");
+                }
+                wait = TimeSpan.FromMinutes(ai.SignedOutNow() is null ? 30 : 10);
+            }
         }
 
         // --- the library in the background -------------------------------------------------------------------------------

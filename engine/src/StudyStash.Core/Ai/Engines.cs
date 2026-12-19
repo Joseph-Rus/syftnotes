@@ -37,6 +37,10 @@ public sealed record EngineChecks
     /// <summary>Free room on the disk models are kept on, in GB, or null when it can't be told.</summary>
     public Func<double?> DiskFreeGb { get; init; } = () => null;
 
+    /// <summary>Whether an AI's own status command says it's signed in, which asks nothing of the account; null when it
+    /// can't be told (<see cref="AgentSignIn"/> looks the same way while a sign-in waits).</summary>
+    public Func<string, bool?> SignedIn { get; init; } = _ => null;
+
     /// <summary>The real probes: this computer, its files, its environment, its Ollama, its terminals.</summary>
     public static readonly EngineChecks Machine = new()
     {
@@ -59,6 +63,13 @@ public sealed record EngineChecks
             return $"Opened {Terminal.RunCommand(home, terminal, exe, [.. args])} to sign in to {Engines.Name(id)}.";
         },
         Now = () => DateTime.Now,
+        SignedIn = id =>
+        {
+            // Gemini's lists its models over the internet, so no answer there says nothing about the sign-in.
+            if (id is not ("claude" or "codex") || AiProvider.Which(AgentCli.Get(id).Binary) is not { } exe) return null;
+            var cli = AgentCli.Get(id);
+            return StudyStash.Core.Machine.Run(exe, cli.StatusArgs, TimeSpan.FromSeconds(20), cli.Env()) is { } r ? AgentCli.ReadStatus(id, r).SignedIn : null;
+        },
     };
 
     /// <summary>Nothing is installed and no action does anything: for tests that don't care about AI at all.</summary>
@@ -320,6 +331,10 @@ public static class Engines
             _ => null,
         };
     }
+
+    /// <summary>Whether an AI is known to need signing in to, from what its last run or check said.</summary>
+    public static bool SignedOut(string id, AiSettings settings, EngineChecks checks) =>
+        id is not ("ollama" or "") && CliState(id, settings, checks).State == "not_signed_in";
 
     static (string State, string Until) CliState(string id, AiSettings settings, EngineChecks checks)
     {

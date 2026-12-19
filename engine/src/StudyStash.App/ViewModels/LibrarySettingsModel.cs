@@ -457,7 +457,9 @@ public sealed partial class LibrarySettingsModel : ObservableObject
             var u = s["updates"];
             Version = Str(u?["version"]);
             bool newer = Flag(u?["newer"]);
-            CanUpdateNow = newer && Flag(u?["can_update"]);
+            // Here the app does the updating, so its button doesn't wait on a library that can't: one kept running in the
+            // background never installs a version itself, and said so, which hid the button.
+            CanUpdateNow = newer && (Flag(u?["can_update"]) || IsHere && UpdateHere is not null);
             string latest = Str(u?["latest"]).TrimStart('v');
             // Here, the version is this app's own; whether there's a newer one is the library's to say.
             UpdateLine = IsHere ? (newer && latest != Engine.Version ? $"Version {latest} is out. You have {Engine.Version}." : $"Syft Notes {Engine.Version}, the newest.")

@@ -11,8 +11,8 @@ using StudyStash.Core.Tests;
 namespace StudyStash.App.Tests;
 
 /// <summary>Recipes in the Ask bar, against a library run here (its AI a stand-in): a slash word shows the recipes it
-/// could be and Tab takes the first; the Recipes list asks one at once; the question in the bar can be kept as a
-/// recipe of the student's own, and deleted again.</summary>
+/// could be and Tab takes the first; the Prompts list asks one at once; one of the student's own can be made, changed
+/// and deleted there.</summary>
 public class AskRecipesTests
 {
     static async Task<AiAskModel> BarAsync(StudyLibrary lib)
@@ -29,7 +29,7 @@ public class AskRecipesTests
         await using var lib = await StudyLibrary.StartAsync();
         var ask = await BarAsync(lib);
 
-        Assert.Equal(Recipes.BuiltIns.Count, ask.Recipes.Count);
+        Assert.Equal(Recipes.BuiltIns.Count(r => r.For != "meeting"), ask.Recipes.Count); // a class's list; / finds them all
         Assert.False(ask.ShowRecipeMatches);
         ask.Question = "/";
         Assert.Equal(Recipes.BuiltIns.Count, ask.RecipeMatches.Count);
@@ -65,26 +65,69 @@ public class AskRecipesTests
     }
 
     [AvaloniaFact]
-    public async Task The_question_in_the_bar_can_be_kept_as_a_recipe_and_deleted()
+    public async Task A_prompt_of_your_own_is_made_changed_and_deleted()
     {
         await using var lib = await StudyLibrary.StartAsync();
         var ask = await BarAsync(lib);
+        int before = ask.Recipes.Count;
 
-        Assert.False(ask.CanSaveRecipe);
         ask.Question = "Which of this is on the lab practical?";
-        Assert.True(ask.CanSaveRecipe);
+        ask.NewRecipeCommand.Execute(null);
+        Assert.Equal((true, "Which of this is on the lab practical?"), (ask.EditingRecipe, ask.RecipePrompt)); // starts from the bar
         Assert.False(ask.SaveRecipeCommand.CanExecute(null)); // no name yet
         ask.RecipeName = "Lab practical";
         await ask.SaveRecipeCommand.ExecuteAsync(null);
-
-        var mine = ask.Recipes[0];
-        Assert.Equal(("/lab-practical", true), (mine.Slash, mine.CanDelete));
-        Assert.Equal("", ask.RecipeName);
+        Assert.False(ask.EditingRecipe);
+        Assert.Equal(("/lab-practical", true), (ask.Recipes[0].Slash, ask.Recipes[0].CanDelete));
         Assert.False(ask.Recipes.First(r => r.Recipe.Id == "exam").CanDelete);
 
-        await mine.Delete.ExecuteAsync(null);
-        Assert.DoesNotContain(ask.Recipes, r => r.Recipe.Id == "lab-practical");
-        Assert.Equal(Recipes.BuiltIns.Count, ask.Recipes.Count);
+        // Another by that name doesn't quietly take its place.
+        ask.NewRecipeCommand.Execute(null);
+        (ask.RecipeName, ask.RecipePrompt) = ("Lab practical", "Something else.");
+        await ask.SaveRecipeCommand.ExecuteAsync(null);
+        Assert.True(ask.EditingRecipe);
+        Assert.Contains("already have a prompt called Lab practical", ask.RecipeProblem);
+        ask.CancelRecipeCommand.Execute(null);
+
+        ask.Recipes[0].Edit.Execute(null);
+        Assert.Equal("Which of this is on the lab practical?", ask.RecipePrompt);
+        (ask.RecipeName, ask.RecipePrompt) = ("Lab test", "What's on the lab test?");
+        await ask.SaveRecipeCommand.ExecuteAsync(null);
+        Assert.Equal("What's on the lab test?", ask.Recipes.Single(r => r.CanDelete).Recipe.Prompt);
+
+        await ask.Recipes[0].Delete.ExecuteAsync(null);
+        Assert.Equal(before, ask.Recipes.Count);
+    }
+
+    /// <summary>A meeting offers a meeting's prompts, a class its own; what they made themselves is always there.</summary>
+    [AvaloniaFact]
+    public async Task The_list_and_the_recorders_buttons_suit_whats_recorded()
+    {
+        await using var lib = await StudyLibrary.StartAsync();
+        Recipes.Save(lib.Cfg.Home, "Client update", "Write three lines for the client.");
+        var ask = await BarAsync(lib);
+        string[] Ids(IEnumerable<RecipeRow> rows) => [.. rows.Select(r => r.Recipe.Id)];
+
+        ask.NameScopes(Nouns.Meeting, "Acme");
+        Assert.Equal(["client-update", "catch-me-up", "action-items"], Ids(ask.QuickRecipes));
+        Assert.Contains("follow-up-email", Ids(ask.Recipes));
+        Assert.DoesNotContain("exam", Ids(ask.Recipes));
+        ask.Question = "/exam";
+        Assert.Empty(ask.RecipeMatches); // typed in full: Enter sends it
+        ask.Question = "/exa";
+        Assert.Equal(["exam"], Ids(ask.RecipeMatches)); // still there to type
+        ask.Question = "";
+
+        ask.NameScopes(Nouns.Lecture, "BIO 110");
+        Assert.Contains("explain-simply", Ids(ask.QuickRecipes));
+        Assert.DoesNotContain("action-items", Ids(ask.Recipes));
+        ask.NameScopes(Nouns.Recording, null);
+        Assert.Contains("exam", Ids(ask.Recipes));
+        Assert.Contains("action-items", Ids(ask.Recipes));
+
+        Assert.True(ask.ShowQuickRecipes);
+        await ask.QuickRecipes[0].Run.ExecuteAsync(null);
+        Assert.False(ask.ShowQuickRecipes); // the chat has the room
     }
 
     [AvaloniaFact]

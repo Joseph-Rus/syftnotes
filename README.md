@@ -44,7 +44,7 @@ choose, including a free one that runs on your machine.
 - **Draws the diagrams**: flowcharts, labelled drawings, typeset formulas, and graphs worked out from the lecturer's formula.
 - **Keeps your own notes**: type while it records, in Markdown if you like, and every line of yours stays in the write-up.
 - **Answers questions about your lectures** from your notes and transcripts, with the moment it was said. Your chats are kept.
-- **Recipes**: the questions you ask of every lecture (a study guide, what's likely on the exam, key terms) are one `/` away.
+- **Prompts**: a study guide, what's likely on the exam, a meeting's action items or follow-up email, and your own, one press away.
 - **Hears what's on the exam**: "this will be on the midterm", "make sure you know", flagged on the lecture's page with the moment.
 - **Helps you study**: flashcards from your lectures in Review, brought back just before you'd forget them, and exam prep with a study guide and a practice test.
 - **Reads a lecture to you**: Listen turns it into a five-minute conversation for a walk, read by Kokoro's natural open-source voices (a one-time 149 MB download) or your computer's own.
@@ -115,12 +115,12 @@ on your library, so your laptop sees them too.
 The quick panel (⌥Space on a Mac, Alt+Shift+Space on Windows) opens over any app. It searches
 lectures, passages in your notes and classes, and asks your notes a question.
 
-**Recipes** keep the questions you ask of every lecture one `/` away. Type `/` in the Ask bar and the
-recipes show over it (Tab takes the first), or press the bookmark beside the bar for the list: a study
-guide, what's likely on the exam, explain it simply, key terms, practice questions, five bullets, how
-it connects, what's tricky. Anything typed after one (`/study-guide just chapter 3`) goes with it. A
-question in the bar can be kept as a recipe of your own, and every device that asks your library has
-them.
+**Prompts** keep what you ask of every lecture or meeting one press away. Press the bookmark beside the Ask
+bar for the list, or type `/` in it (Tab takes the first). A class has a study guide, what's likely on the
+exam, key terms, practice questions and more; a meeting has action items, decisions, a follow-up email, a
+recap and open questions; **Catch me up** says what you just missed. While you record, the likeliest few are
+buttons in the recorder. A prompt reads the whole recording, and anything typed after one (`/study-guide just
+chapter 3`) goes with it. **New prompt** makes your own, and every device that asks your library has them.
 
 ## Study: Review, exam prep and Listen
 
@@ -196,7 +196,8 @@ handwriting included, are read on your computer and go into the lecture's notes,
 Not just for school: setup asks what you'll use Syft Notes for (school, work, research, creative
 work or personal). Without school there's no Canvas step, classes are called folders, and notes are
 written for meetings and talks: a summary, decisions, action items with who and when, and open
-questions. Change it any time in Settings → General.
+questions. With school, a meeting still gets those: the notes tell it from a lecture by what was said.
+Change it any time in Settings → General.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/home-dark.png">

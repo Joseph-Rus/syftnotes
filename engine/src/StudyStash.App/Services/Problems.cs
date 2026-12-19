@@ -17,6 +17,7 @@ public enum ProblemKind
     WrongPassword,
     Unreachable,
     NotSetUp,
+    AiSignedOut,
 }
 
 /// <summary>One thing the student might need to know or do, in plain words: a title, why, and (if there's something
@@ -40,6 +41,8 @@ public interface IProblemSource
     LibraryServiceState? LocalLibraryState { get; }
     string? LocalLibraryFailure { get; }
     LibraryState Library { get; }
+    /// <summary>The AI the library needs the student to sign in to again ("Claude"), or null.</summary>
+    string? AiSignedOut { get; }
     /// <summary>The transcription model this computer uses (its size, for the download).</summary>
     WhisperModel Model { get; }
 }
@@ -110,5 +113,8 @@ public static class Problems
 
         if (host.Library == LibraryState.NotSetUp)
             yield return new(ProblemKind.NotSetUp, "No library yet", "Connect to your library in Settings.", "Settings");
+
+        if (host.Library == LibraryState.Connected && host.AiSignedOut is { } ai)
+            yield return new(ProblemKind.AiSignedOut, $"{ai} is signed out", $"Sign in again so {ai} can write your notes and answer questions.", "Sign in");
     }
 }
