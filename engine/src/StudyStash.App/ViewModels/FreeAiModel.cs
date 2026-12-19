@@ -284,7 +284,7 @@ public sealed partial class FreeAiModel : ObservableObject
     public bool CanSavePaste => !Busy && PasteText.Trim().Length > 0;
 
     public const string PasteHint = "Copy the chat's whole answer and paste it here. Syft Notes tidies away what chats add around notes.";
-    public string ReplacesWords => HasNotes ? $"These replace this {Noun}'s notes. You can put those back from the ⋯ menu by the notes." : "";
+    public string ReplacesWords => HasNotes ? $"These replace this {Noun}'s notes. You can put those back from History, by the notes." : "";
     public bool HasReplacesWords => HasNotes;
 
     [RelayCommand]

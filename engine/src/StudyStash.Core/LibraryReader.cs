@@ -81,9 +81,8 @@ public sealed partial class LibraryReader(Config cfg, Store store)
     /// <summary>Lectures newest first, in one class (or Unsorted) or all, before a date to page back.</summary>
     public JsonArray Lectures(string? className = null, int limit = 50, string? before = null)
     {
-        var rows = Store.ListNotes(className);
-        if (!string.IsNullOrEmpty(before)) rows = rows.Where(r => string.CompareOrdinal(r.Date ?? "", before) < 0).ToList();
-        return new JsonArray(rows.Take(Math.Clamp(limit, 1, 500)).Select(r => (JsonNode?)Summary(r)).ToArray());
+        var rows = Store.ListNotes(className, Math.Clamp(limit, 1, 500), before);
+        return new JsonArray(rows.Select(r => (JsonNode?)Summary(r)).ToArray());
     }
 
     public JsonObject? Lecture(string id)

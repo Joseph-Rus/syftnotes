@@ -135,6 +135,10 @@ public sealed partial class NoteModel : ObservableObject
     public static string NotesAreOff(string noun, bool transcript) =>
         $"No AI writes notes for this {noun} yet{(transcript ? "; its transcript is in the Transcript tab" : "")}.";
     public ObservableCollection<HeardLine> Transcript { get; } = [];
+    public NoteModel() => Transcript.CollectionChanged += (_, _) =>
+    {
+        if (ShowTranscript) LayOut(Batch); // opened on its transcript, before its lines were in
+    };
     [ObservableProperty] public partial bool ShowTranscript { get; set; }
 
     public bool ShowNotes => !ShowTranscript;
@@ -225,6 +229,28 @@ public sealed partial class NoteModel : ObservableObject
     public string TranscriptTab => Live ? "Live transcript" : "Transcript";
     /// <summary>The transcript's lines: what's been heard so far while it records, the whole of it after.</summary>
     public ObservableCollection<HeardLine> Lines => Live && Recorder is not null ? Recorder.Lines : Transcript;
+    /// <summary>The lines the page has laid out so far: while it records, all of them; of a finished transcript the first
+    /// <see cref="Batch"/> the moment its tab opens and the rest a batch at a time between frames, since an hour's
+    /// lines built at once held the window still for about a second.</summary>
+    public ObservableCollection<HeardLine> LinesShown => Live && Recorder is not null ? Recorder.Lines : laidOut;
+    internal const int Batch = 40;
+    readonly ObservableCollection<HeardLine> laidOut = [];
+    bool laying;
+
+    /// <summary>Lays out the transcript's lines up to <paramref name="upTo"/> now, and the rest after it, for as long as
+    /// the transcript shows.</summary>
+    void LayOut(int upTo)
+    {
+        while (laidOut.Count < Math.Min(upTo, Transcript.Count)) laidOut.Add(Transcript[laidOut.Count]);
+        if (laying || laidOut.Count >= Transcript.Count) return;
+        laying = true;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            laying = false;
+            if (ShowTranscript) LayOut(laidOut.Count + Batch);
+        }, Avalonia.Threading.DispatcherPriority.Background);
+    }
+
     public string NoTranscriptText => Live ? Recorder?.Waiting ?? RecorderModel.LiveWaiting
         : Planned ? "Nothing yet: the transcript starts when recording does." : $"This {Noun} has no transcript.";
     public string RecordingWord => Recorder?.IsPaused == true ? "Paused" : "Recording";
@@ -276,7 +302,8 @@ public sealed partial class NoteModel : ObservableObject
     partial void OnShowTranscriptChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowNotes));
-        if (!value) CanGoBack = false;
+        if (value) LayOut(Batch);
+        else CanGoBack = false;
     }
 
     [RelayCommand] void Notes() => ShowTranscript = false;
@@ -306,6 +333,7 @@ public sealed partial class NoteModel : ObservableObject
             if (lines[i].Start is double s && s <= seconds + 0.5) at = i;
         for (int i = 0; i < lines.Count; i++) lines[i].Here = i == at;
         ShowTranscript = true;
+        LayOut(at + Batch); // the line, and a page of what follows it
         Jumped?.Invoke(at);
     }
 }

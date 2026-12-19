@@ -19,7 +19,7 @@ public sealed partial class LibraryWeb
 
     public static FileIndex MakeFileIndex(Config cfg, Store store) => new(cfg.Home,
         () => [("Library", cfg.PoolDir, false), .. Folders.Load(cfg.Home).Where(f => Directory.Exists(f.Path)).Select(f => (f.Name, f.Path, f.Private))],
-        () => store.ListNotes().Select(r => r.MdPath).OfType<string>().ToList());
+        () => store.ListNames().Select(r => r.MdPath).OfType<string>().ToList());
 
     /// <summary>A link for a file search found: a page for files in a class's folder, else the file itself.</summary>
     string FileLink(FileHit h)

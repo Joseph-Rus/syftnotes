@@ -90,7 +90,7 @@
     <!-- Whose words are whose: the student's in ink, what was added from the recording in grey (who wrote that, and
          when, on hover); with nothing added, just "What you wrote". In a narrow column they take two lines rather than run
          under Edit. On the right, Edit (while editing: Cancel and
-         Save) and, under the dots, writing the notes again with another AI. -->
+         Save) and Rewrite, writing the notes again with this or another AI. -->
     <Grid ColumnDefinitions="*,12,Auto,Auto,Auto" MinHeight="28">
       <WrapPanel Name="Legend" ItemSpacing="18" LineSpacing="4" VerticalAlignment="Center" ToolTip.Tip="{Binding BylineTip}" Background="Transparent">
         <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding HasMine}">
@@ -111,7 +111,7 @@
           <TextBlock Text="History" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
-      <Button Name="EditButton" Grid.Column="3" Classes="link-btn" Margin="0,0,6,0" VerticalAlignment="Center" IsVisible="{Binding ShowEditButton}" Command="{Binding EditCommand}"
+      <Button Name="EditButton" Grid.Column="3" Classes="link-btn" Margin="0,0,10,0" VerticalAlignment="Center" IsVisible="{Binding ShowEditButton}" Command="{Binding EditCommand}"
               ToolTip.Tip="Fix or add to these notes yourself" AutomationProperties.Name="Edit notes">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <c:Icon Glyph="edit" Size="15" VerticalAlignment="Center" />
@@ -122,11 +122,14 @@
         <Button Classes="btn sm" Content="Cancel" Command="{Binding CancelEditCommand}" />
         <Button Classes="btn sm ink" Content="Save" Command="{Binding SaveEditCommand}" IsEnabled="{Binding CanSaveEdit}" />
       </StackPanel>
-      <Button Name="RewriteButton" Grid.Column="4" Classes="icon-btn sm" VerticalAlignment="Center" IsVisible="{Binding ShowRewriteButton}"
+      <Button Name="RewriteButton" Grid.Column="4" Classes="link-btn" VerticalAlignment="Center" IsVisible="{Binding ShowRewriteButton}"
               ToolTip.Tip="Write these notes again" AutomationProperties.Name="Rewrite notes">
-        <c:Icon Glyph="more_horiz" Size="16" />
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <c:Icon Glyph="refresh" Size="15" VerticalAlignment="Center" />
+          <TextBlock Text="Rewrite" VerticalAlignment="Center" />
+        </StackPanel>
         <Button.Flyout>
-          <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard" FlyoutPresenterClasses="bare"
+          <Flyout Placement="BottomEdgeAlignedRight" ShowMode="Standard" FlyoutPresenterClasses="bare inwindow"
                   Opened="OnMenuOpened" Closed="OnMenuClosed">
             <ContentControl Content="{Binding Menu}">
               <ContentControl.ContentTemplate>

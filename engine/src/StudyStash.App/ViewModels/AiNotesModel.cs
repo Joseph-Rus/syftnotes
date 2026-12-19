@@ -661,7 +661,7 @@ public sealed partial class AiNotesModel : ObservableObject, IDisposable
         if (!Offline && Say is null) CloseHistory();
     }
 
-    /// <summary>"Copy for your AI", from the ⋯ menu (the page's <see cref="FreeAiModel"/> does it); null leaves it out.</summary>
+    /// <summary>"Copy for your AI", from the Rewrite menu (the page's <see cref="FreeAiModel"/> does it); null leaves it out.</summary>
     public Action? OnCopyForAi
     {
         get;
@@ -672,7 +672,7 @@ public sealed partial class AiNotesModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>"Paste notes", from the ⋯ menu: the page's paste box opens; null leaves it out.</summary>
+    /// <summary>"Paste notes", from the Rewrite menu: the page's paste box opens; null leaves it out.</summary>
     public Action? OnPasteNotes
     {
         get;
@@ -683,7 +683,7 @@ public sealed partial class AiNotesModel : ObservableObject, IDisposable
         }
     }
 
-    /// <summary>The ⋯ menu's actions under its engines: copy these notes' lecture for a free chat, paste notes a chat
+    /// <summary>The Rewrite menu's actions under its engines: copy these notes' lecture for a free chat, paste notes a chat
     /// wrote, and the notes' History.</summary>
     void BuildActions()
     {

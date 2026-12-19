@@ -92,7 +92,7 @@ public sealed partial class LibraryWeb
     /// read once for the whole list.</summary>
     IResult AskChatList(string? lecture, string? cls)
     {
-        var lectures = store.ListNotes().ToDictionary(r => r.Id);
+        var lectures = store.ListNames().ToDictionary(r => r.Id);
         var chats = LibraryChats.AskChats(lecture, cls, id => lectures.TryGetValue(id, out var n) ? n.ClassName : null);
         return Http.Json(new JsonArray([.. chats.Take(200).Select(e => (JsonNode)EntryJson(e, lectures))]));
     }
