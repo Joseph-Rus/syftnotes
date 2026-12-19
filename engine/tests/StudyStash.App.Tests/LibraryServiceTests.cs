@@ -92,8 +92,10 @@ public sealed class LibraryServiceTests
             int pid = svc.Pid ?? throw new InvalidOperationException("no pid");
             Process.GetProcessById(pid).Kill(entireProcessTree: true);
 
-            var state = await Until(svc, s => s == LibraryServiceState.Running, TimeSpan.FromSeconds(10));
+            // Running as a new process: just after the kill it still says Running, of the one that's gone.
+            var state = await Until(svc, s => s == LibraryServiceState.Running && svc.Pid is { } now && now != pid, TimeSpan.FromSeconds(30));
             Assert.Equal(LibraryServiceState.Running, state);
+            Assert.NotEqual(pid, svc.Pid);
 
             await svc.StopAsync();
         }
