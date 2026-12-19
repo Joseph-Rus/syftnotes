@@ -803,10 +803,22 @@ public sealed partial class Store : IDisposable
     void Index(string noteId, string notes, string transcript, string updatedAt)
     {
         if (!HasPassages) return;
-        Unindex(noteId);
-        foreach (var p in Passages.FromNotes(noteId, notes).Concat(Passages.FromTranscript(noteId, transcript)))
-            Exec("INSERT INTO passages(note_id, kind, section, start, text) VALUES(?,?,?,?,?)", p.NoteId, p.Kind, p.Section, p.Start, p.Text);
-        Exec("INSERT INTO passage_notes(note_id, updated_at) VALUES(?,?) ON CONFLICT(note_id) DO UPDATE SET updated_at=excluded.updated_at", noteId, updatedAt);
+        // One write to the disk for all of it, not one a passage (a lecture has a hundred or so), and all of it or none.
+        Exec("SAVEPOINT passages_of");
+        try
+        {
+            Unindex(noteId);
+            foreach (var p in Passages.FromNotes(noteId, notes).Concat(Passages.FromTranscript(noteId, transcript)))
+                Exec("INSERT INTO passages(note_id, kind, section, start, text) VALUES(?,?,?,?,?)", p.NoteId, p.Kind, p.Section, p.Start, p.Text);
+            Exec("INSERT INTO passage_notes(note_id, updated_at) VALUES(?,?) ON CONFLICT(note_id) DO UPDATE SET updated_at=excluded.updated_at", noteId, updatedAt);
+        }
+        catch
+        {
+            Exec("ROLLBACK TO passages_of");
+            Exec("RELEASE passages_of");
+            throw;
+        }
+        Exec("RELEASE passages_of");
     }
 
     void Unindex(string noteId)
@@ -898,11 +910,12 @@ public sealed partial class Store : IDisposable
         lock (gate) return Rows("SELECT * FROM notes WHERE id=?", noteId).FirstOrDefault();
     }
 
-    public List<NoteRow> ListNotes(string? className = null, int? limit = null)
+    /// <summary>Filed lectures, newest first: in one class, the first so many, from before a date.</summary>
+    public List<NoteRow> ListNotes(string? className = null, int? limit = null, string? before = null)
     {
         lock (gate)
         {
-            string sql = $"SELECT * FROM notes WHERE {Filed}";
+            string sql = $"SELECT id FROM notes WHERE {Filed}";
             var args = new List<object?>();
             if (className is not null)
             {
@@ -911,10 +924,21 @@ public sealed partial class Store : IDisposable
                 sql += " AND class_name=? COLLATE NOCASE";
                 args.Add(className);
             }
-            sql += " ORDER BY date DESC, title";
-            if (limit is > 0) sql += $" LIMIT {limit.Value}";
-            return Rows(sql, [.. args]);
+            if (!string.IsNullOrEmpty(before))
+            {
+                sql += " AND COALESCE(date, '') < ?";
+                args.Add(before);
+            }
+            // Picked by id first: only the ones asked for are read whole, transcripts and all.
+            if (limit is > 0) sql += $" ORDER BY date DESC, title LIMIT {limit.Value}";
+            return Rows($"SELECT * FROM notes WHERE id IN ({sql}) ORDER BY date DESC, title", [.. args]);
         }
+    }
+
+    /// <summary>Every filed lecture's name, class, date and file, without its notes or transcript: for a look at them all.</summary>
+    public List<NoteRow> ListNames()
+    {
+        lock (gate) return Rows($"SELECT id, title, date, class_name, lecture_title, md_path FROM notes WHERE {Filed}");
     }
 
     public List<NoteRow> Search(string q, int limit = 200)
